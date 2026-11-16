@@ -1,0 +1,965 @@
+experiment: 134_joint_fused
+run: runs/134_joint_fused/20261116T054941Z
+code_commit: 1ddaf6a
+git_dirty_at_run: false
+videos:
+  IMG_7346.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.812
+          wide: 0.1776
+          global: 0.0104
+          broken: 0.0
+        n_use: 678
+        n_frames: 678
+      ramp_11:
+        f: 1276.9037
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 42.8692
+        turn_range_deg: 115.9185
+        rms_px: 6.6117
+        cost: 41.1852
+        boundary: false
+        start: profile_3
+    joint_fused:
+      info:
+        how_share:
+          local: 0.812
+          wide: 0.1776
+          global: 0.0104
+          broken: 0.0
+        fused_minus_track_px_median: 12.8271
+        n_use: 678
+        n_frames: 678
+      ramp_11:
+        f: 1267.4952
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 43.6551
+        turn_range_deg: 365.7746
+        rms_px: 6.8374
+        cost: 44.3424
+        boundary: false
+        start: free_template
+  IMG_7347.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7222
+          wide: 0.2007
+          global: 0.0771
+          broken: 0.0
+        n_use: 658
+        n_frames: 658
+      ramp_11:
+        f: 1065.0527
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 39.9447
+        turn_range_deg: 116.0057
+        rms_px: 6.5782
+        cost: 40.4193
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7222
+          wide: 0.2007
+          global: 0.0771
+          broken: 0.0
+        fused_minus_track_px_median: 6.927
+        n_use: 658
+        n_frames: 658
+      ramp_11:
+        f: 1122.1103
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 39.4891
+        turn_range_deg: 120.8252
+        rms_px: 5.0195
+        cost: 22.7059
+        boundary: false
+        start: profile_2
+  IMG_7348.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.8729
+          wide: 0.1249
+          global: 0.0022
+          broken: 0.0
+        n_use: 618
+        n_frames: 618
+      ramp_11:
+        f: 1318.4142
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.431
+        turn_range_deg: 728.3038
+        rms_px: 5.6209
+        cost: 30.361
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.8729
+          wide: 0.1249
+          global: 0.0022
+          broken: 0.0
+        fused_minus_track_px_median: 10.7416
+        n_use: 618
+        n_frames: 618
+      ramp_11:
+        f: 1445.2068
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.7516
+        turn_range_deg: 124.3478
+        rms_px: 6.4064
+        cost: 38.531
+        boundary: false
+        start: profile_1
+  IMG_7349.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7239
+          wide: 0.1961
+          global: 0.08
+          broken: 0.0
+        n_use: 683
+        n_frames: 683
+      ramp_11:
+        f: 1017.602
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 38.8326
+        turn_range_deg: 114.3889
+        rms_px: 7.1801
+        cost: 46.1298
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7239
+          wide: 0.1961
+          global: 0.08
+          broken: 0.0
+        fused_minus_track_px_median: 7.1861
+        n_use: 683
+        n_frames: 683
+      ramp_11:
+        f: 1076.4103
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 38.7505
+        turn_range_deg: 119.1723
+        rms_px: 6.0712
+        cost: 33.5286
+        boundary: false
+        start: profile_1
+  IMG_7350.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.8186
+          wide: 0.1701
+          global: 0.0112
+          broken: 0.0
+        n_use: 700
+        n_frames: 700
+      ramp_11:
+        f: 1362.8805
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.8073
+        turn_range_deg: 116.2731
+        rms_px: 4.9232
+        cost: 23.6487
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.8186
+          wide: 0.1701
+          global: 0.0112
+          broken: 0.0
+        fused_minus_track_px_median: 7.4999
+        n_use: 700
+        n_frames: 700
+      ramp_11:
+        f: 1331.2564
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 46.3995
+        turn_range_deg: 122.3349
+        rms_px: 5.497
+        cost: 28.6598
+        boundary: false
+        start: profile_4
+  IMG_7351.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.5881
+          wide: 0.2892
+          global: 0.1227
+          broken: 0.0
+        n_use: 645
+        n_frames: 645
+      ramp_11:
+        f: 974.7506
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 39.7864
+        turn_range_deg: 115.3886
+        rms_px: 5.5559
+        cost: 29.7222
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.5881
+          wide: 0.2892
+          global: 0.1227
+          broken: 0.0
+        fused_minus_track_px_median: 7.5772
+        n_use: 645
+        n_frames: 645
+      ramp_11:
+        f: 1117.2683
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 41.6276
+        turn_range_deg: 123.1203
+        rms_px: 4.5519
+        cost: 18.5591
+        boundary: false
+        start: profile_3
+  IMG_7352.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7812
+          wide: 0.2112
+          global: 0.0076
+          broken: 0.0
+        n_use: 707
+        n_frames: 707
+      ramp_11:
+        f: 1369.2329
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.1098
+        turn_range_deg: 129.8207
+        rms_px: 5.431
+        cost: 28.6332
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7812
+          wide: 0.2112
+          global: 0.0076
+          broken: 0.0
+        fused_minus_track_px_median: 8.147
+        n_use: 707
+        n_frames: 707
+      ramp_11:
+        f: 1283.1301
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.9115
+        turn_range_deg: 136.8478
+        rms_px: 5.8091
+        cost: 32.3821
+        boundary: false
+        start: free_template
+  IMG_7353.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7051
+          wide: 0.2049
+          global: 0.09
+          broken: 0.0
+        n_use: 681
+        n_frames: 681
+      ramp_11:
+        f: 966.6406
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 40.49
+        turn_range_deg: 113.8185
+        rms_px: 5.5321
+        cost: 29.8295
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7051
+          wide: 0.2049
+          global: 0.09
+          broken: 0.0
+        fused_minus_track_px_median: 6.5246
+        n_use: 681
+        n_frames: 681
+      ramp_11:
+        f: 1031.5759
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 42.123
+        turn_range_deg: 120.2902
+        rms_px: 4.6866
+        cost: 20.025
+        boundary: false
+        start: profile_2
+  IMG_7354.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.658
+          wide: 0.2959
+          global: 0.0461
+          broken: 0.0
+        n_use: 624
+        n_frames: 624
+      ramp_11:
+        f: 1226.2224
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 42.9586
+        turn_range_deg: 127.9031
+        rms_px: 4.4962
+        cost: 19.11
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.658
+          wide: 0.2959
+          global: 0.0461
+          broken: 0.0
+        fused_minus_track_px_median: 6.4188
+        n_use: 624
+        n_frames: 624
+      ramp_11:
+        f: 864.981
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.5726
+        turn_range_deg: 136.7997
+        rms_px: 6.2724
+        cost: 31.7343
+        boundary: false
+        start: profile_2
+  IMG_7355.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.5728
+          wide: 0.3407
+          global: 0.0865
+          broken: 0.0
+        n_use: 609
+        n_frames: 609
+      ramp_11:
+        f: 858.6416
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 37.9434
+        turn_range_deg: 118.1398
+        rms_px: 5.64
+        cost: 24.5511
+        boundary: false
+        start: profile_3
+    joint_fused:
+      info:
+        how_share:
+          local: 0.5728
+          wide: 0.3407
+          global: 0.0865
+          broken: 0.0
+        fused_minus_track_px_median: 6.2322
+        n_use: 609
+        n_frames: 609
+      ramp_11:
+        f: 848.336
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 37.1836
+        turn_range_deg: 121.3865
+        rms_px: 3.5534
+        cost: 12.0348
+        boundary: false
+        start: profile_2
+  IMG_7356.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.6055
+          wide: 0.338
+          global: 0.0566
+          broken: 0.0
+        n_use: 627
+        n_frames: 627
+      ramp_11:
+        f: 1410.5709
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.3134
+        turn_range_deg: 127.6034
+        rms_px: 4.2669
+        cost: 17.6367
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.6055
+          wide: 0.338
+          global: 0.0566
+          broken: 0.0
+        fused_minus_track_px_median: 6.5426
+        n_use: 627
+        n_frames: 627
+      ramp_11:
+        f: 1190.3639
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.512
+        turn_range_deg: 130.3367
+        rms_px: 4.8158
+        cost: 21.2451
+        boundary: false
+        start: profile_1
+  IMG_7357.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.5622
+          wide: 0.3385
+          global: 0.0994
+          broken: 0.0
+        n_use: 601
+        n_frames: 601
+      ramp_11:
+        f: 970.7334
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 37.3235
+        turn_range_deg: 119.6278
+        rms_px: 5.1896
+        cost: 24.4465
+        boundary: false
+        start: profile_1
+    joint_fused:
+      info:
+        how_share:
+          local: 0.5622
+          wide: 0.3385
+          global: 0.0994
+          broken: 0.0
+        fused_minus_track_px_median: 6.3266
+        n_use: 601
+        n_frames: 601
+      ramp_11:
+        f: 956.4966
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 37.3128
+        turn_range_deg: 123.0016
+        rms_px: 3.4591
+        cost: 11.1161
+        boundary: false
+        start: profile_2
+  IMG_7354 - 복사본.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7188
+          wide: 0.2601
+          global: 0.021
+          broken: 0.0
+        n_use: 564
+        n_frames: 564
+      ramp_11:
+        f: 1511.3995
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 57.6341
+        turn_range_deg: 125.4802
+        rms_px: 5.9989
+        cost: 30.5533
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7188
+          wide: 0.2601
+          global: 0.021
+          broken: 0.0
+        fused_minus_track_px_median: 7.7402
+        n_use: 564
+        n_frames: 564
+      ramp_11:
+        f: 1241.4847
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 57.674
+        turn_range_deg: 127.7613
+        rms_px: 5.6416
+        cost: 30.1272
+        boundary: false
+        start: profile_4
+  IMG_7355 - 복사본.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7647
+          wide: 0.2162
+          global: 0.0191
+          broken: 0.0
+        n_use: 498
+        n_frames: 498
+      ramp_11:
+        f: 1270.4578
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 56.9687
+        turn_range_deg: 115.7808
+        rms_px: 4.7624
+        cost: 21.9176
+        boundary: false
+        start: profile_4
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7647
+          wide: 0.2162
+          global: 0.0191
+          broken: 0.0
+        fused_minus_track_px_median: 5.3302
+        n_use: 498
+        n_frames: 498
+      ramp_11:
+        f: 1216.9881
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 57.1181
+        turn_range_deg: 120.3387
+        rms_px: 5.3652
+        cost: 26.7074
+        boundary: false
+        start: profile_3
+  IMG_7351 - 복사본.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.6446
+          wide: 0.2675
+          global: 0.088
+          broken: 0.0
+        n_use: 386
+        n_frames: 386
+      ramp_11:
+        f: 1269.2759
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 50.3468
+        turn_range_deg: 129.8131
+        rms_px: 5.539
+        cost: 28.5479
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.6446
+          wide: 0.2675
+          global: 0.088
+          broken: 0.0
+        fused_minus_track_px_median: 6.8401
+        n_use: 386
+        n_frames: 386
+      ramp_11:
+        f: 1396.1878
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 47.8
+        turn_range_deg: 129.5527
+        rms_px: 5.1747
+        cost: 24.0551
+        boundary: false
+        start: free_template
+  IMG_7352 - 복사본.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.6964
+          wide: 0.2359
+          global: 0.0677
+          broken: 0.0
+        n_use: 368
+        n_frames: 368
+      ramp_11:
+        f: 1044.7818
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 48.8062
+        turn_range_deg: 131.8638
+        rms_px: 6.0844
+        cost: 33.4564
+        boundary: false
+        start: profile_2
+    joint_fused:
+      info:
+        how_share:
+          local: 0.6964
+          wide: 0.2359
+          global: 0.0677
+          broken: 0.0
+        fused_minus_track_px_median: 7.2393
+        n_use: 368
+        n_frames: 368
+      ramp_11:
+        f: 1459.6296
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 48.4805
+        turn_range_deg: 133.8401
+        rms_px: 4.6184
+        cost: 19.4045
+        boundary: false
+        start: profile_3
+  IMG_7384.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.798
+          wide: 0.1298
+          global: 0.0722
+          broken: 0.0
+        n_use: 636
+        n_frames: 636
+      ramp_11:
+        f: 1320.8937
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 46.2614
+        turn_range_deg: 179.1417
+        rms_px: 6.1438
+        cost: 34.2804
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.798
+          wide: 0.1298
+          global: 0.0722
+          broken: 0.0
+        fused_minus_track_px_median: 8.3276
+        n_use: 636
+        n_frames: 636
+      ramp_11:
+        f: 1340.1155
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.7044
+        turn_range_deg: 185.4671
+        rms_px: 5.2602
+        cost: 26.8709
+        boundary: false
+        start: profile_4
+  IMG_7385.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.809
+          wide: 0.1768
+          global: 0.0142
+          broken: 0.0
+        n_use: 569
+        n_frames: 569
+      ramp_11:
+        f: 1530.0501
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.8911
+        turn_range_deg: 131.0183
+        rms_px: 5.1469
+        cost: 25.5511
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.809
+          wide: 0.1768
+          global: 0.0142
+          broken: 0.0
+        fused_minus_track_px_median: 9.4891
+        n_use: 569
+        n_frames: 569
+      ramp_11:
+        f: 1524.3779
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.381
+        turn_range_deg: 167406.9366
+        rms_px: 5.5631
+        cost: 30.3371
+        boundary: false
+        start: profile_3
+  IMG_7387.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.8381
+          wide: 0.1053
+          global: 0.0566
+          broken: 0.0
+        n_use: 565
+        n_frames: 565
+      ramp_11:
+        f: 1313.3861
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 48.4886
+        turn_range_deg: 147.1204
+        rms_px: 6.1213
+        cost: 34.9963
+        boundary: false
+        start: profile_3
+    joint_fused:
+      info:
+        how_share:
+          local: 0.8381
+          wide: 0.1053
+          global: 0.0566
+          broken: 0.0
+        fused_minus_track_px_median: 8.0946
+        n_use: 565
+        n_frames: 565
+      ramp_11:
+        f: 1272.4255
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.1535
+        turn_range_deg: 150.3497
+        rms_px: 4.5381
+        cost: 20.5203
+        boundary: false
+        start: free_template
+  IMG_7388.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.837
+          wide: 0.1579
+          global: 0.0051
+          broken: 0.0
+        n_use: 635
+        n_frames: 635
+      ramp_11:
+        f: 1636.7914
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 46.1607
+        turn_range_deg: 131.0682
+        rms_px: 5.4132
+        cost: 29.1569
+        boundary: false
+        start: profile_5
+    joint_fused:
+      info:
+        how_share:
+          local: 0.837
+          wide: 0.1579
+          global: 0.0051
+          broken: 0.0
+        fused_minus_track_px_median: 7.1854
+        n_use: 635
+        n_frames: 635
+      ramp_11:
+        f: 1579.5237
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 50.6417
+        turn_range_deg: 366.1306
+        rms_px: 6.8152
+        cost: 42.9745
+        boundary: false
+        start: profile_3
+  IMG_7401.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7577
+          wide: 0.2274
+          global: 0.0149
+          broken: 0.0
+        n_use: 607
+        n_frames: 607
+      ramp_11:
+        f: 1394.9315
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.133
+        turn_range_deg: 159.6106
+        rms_px: 6.6122
+        cost: 42.4426
+        boundary: false
+        start: free_template
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7577
+          wide: 0.2274
+          global: 0.0149
+          broken: 0.0
+        fused_minus_track_px_median: 8.8829
+        n_use: 607
+        n_frames: 607
+      ramp_11:
+        f: 1468.7583
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 39.4167
+        turn_range_deg: 159.9089
+        rms_px: 7.1893
+        cost: 45.1967
+        boundary: false
+        start: profile_4
+  IMG_7402.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.7478
+          wide: 0.2178
+          global: 0.0344
+          broken: 0.0
+        n_use: 627
+        n_frames: 627
+      ramp_11:
+        f: 1468.3825
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.0853
+        turn_range_deg: 154.3946
+        rms_px: 5.7925
+        cost: 32.1206
+        boundary: false
+        start: profile_3
+    joint_fused:
+      info:
+        how_share:
+          local: 0.7478
+          wide: 0.2178
+          global: 0.0344
+          broken: 0.0
+        fused_minus_track_px_median: 7.2242
+        n_use: 627
+        n_frames: 627
+      ramp_11:
+        f: 1555.9956
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 38.3475
+        turn_range_deg: 153.241
+        rms_px: 7.9158
+        cost: 52.9133
+        boundary: false
+        start: profile_5
+  IMG_7403.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.8531
+          wide: 0.1123
+          global: 0.0346
+          broken: 0.0
+        n_use: 646
+        n_frames: 646
+      ramp_11:
+        f: 1344.2196
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.3675
+        turn_range_deg: 155.2746
+        rms_px: 5.1565
+        cost: 26.3752
+        boundary: false
+        start: profile_3
+    joint_fused:
+      info:
+        how_share:
+          local: 0.8531
+          wide: 0.1123
+          global: 0.0346
+          broken: 0.0
+        fused_minus_track_px_median: 8.2086
+        n_use: 646
+        n_frames: 646
+      ramp_11:
+        f: 1374.9722
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 44.4418
+        turn_range_deg: 725.2727
+        rms_px: 4.6608
+        cost: 21.5669
+        boundary: false
+        start: profile_4
+  IMG_7404.MOV:
+    joint:
+      info:
+        how_share:
+          local: 0.8576
+          wide: 0.101
+          global: 0.0414
+          broken: 0.0
+        n_use: 664
+        n_frames: 664
+      ramp_11:
+        f: 1394.7035
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.8365
+        turn_range_deg: 152.831
+        rms_px: 4.9245
+        cost: 23.9518
+        boundary: false
+        start: profile_4
+    joint_fused:
+      info:
+        how_share:
+          local: 0.8576
+          wide: 0.101
+          global: 0.0414
+          broken: 0.0
+        fused_minus_track_px_median: 8.8392
+        n_use: 664
+        n_frames: 664
+      ramp_11:
+        f: 1387.332
+        pitch_deg: 11.0
+        roll_deg: 0.0
+        desk_tilt_deg: 45.2508
+        turn_range_deg: 156.9782
+        rms_px: 4.5953
+        cost: 21.0184
+        boundary: false
+        start: profile_3
