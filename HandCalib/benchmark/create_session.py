@@ -159,6 +159,7 @@ def _video_trak_boxes(data):
                 size = b - a
             typ = typ.decode("latin1")
             if typ == "trak":
+                found["n_trak"] = found.get("n_trak", 0) + 1
                 trak.clear()
                 walk(a + hdr, a + size, True)
                 if trak.get("handler") == b"vide" and "elst" not in found:
@@ -193,7 +194,7 @@ def restore_edit_list(src, dst):
     """Write the original's video edit list into the re-muxed copy, in place.
     ffmpeg 4 stream copy rewrites it so that every packet is shown; Galaxy originals end the media edit a few
     frames before the last packet. Both files hold the same packets and timestamps (packet hash checked), so
-    copying the entries (lengths rescaled to the copy's movie timescale) shows the same frames. Only done when
+    copying the entries (and the original's movie timescale) shows the same frames. Only done when
     the copy's list has the same layout (same number of entries, empty edits at the same places), so no box
     changes size. The copy's tkhd and mvhd durations are set to the new total length."""
     s, d = src.read_bytes(), bytearray(dst.read_bytes())
@@ -203,7 +204,13 @@ def restore_edit_list(src, dst):
         raise RuntimeError("media timescales differ")
     if [mt == -1 for _, mt in es["entries"]] != [mt == -1 for _, mt in ed["entries"]]:
         raise RuntimeError(f"edit list layouts differ: original {es['entries']}, copy {ed['entries']}")
-    new = [[round(seg * ed["movie_timescale"] / es["movie_timescale"]), mt] for seg, mt in es["entries"]]
+    # the movie timescale is set to the original's so the entries are copied exactly (rescaling to the copy's
+    # 1 ms unit can move the end of the edit past a frame); the copy has one trak, and every movie-timescale
+    # field in it (mvhd and tkhd durations, elst lengths) is written below
+    if bd.get("n_trak") != 1:
+        raise RuntimeError("the copy does not have exactly one trak")
+    struct.pack_into(">I", d, bd["mvhd"] + 12, es["movie_timescale"])
+    new = [[seg, mt] for seg, mt in es["entries"]]
     for k, (seg, mt) in enumerate(new):
         struct.pack_into(">Ii", d, bd["elst"] + 8 + 12 * k, seg, mt)
     if d[bd["tkhd"]] != 0:
@@ -212,7 +219,8 @@ def restore_edit_list(src, dst):
     struct.pack_into(">I", d, bd["tkhd"] + 20, total)
     struct.pack_into(">I", d, bd["mvhd"] + 16, total)
     dst.write_bytes(bytes(d))
-    return {"original": es, "copy_before": ed, "copy_after": {**ed, "entries": new}}
+    return {"original": es, "copy_before": ed,
+            "copy_after": {**ed, "movie_timescale": es["movie_timescale"], "entries": new}}
 
 
 def frame_md5s(path):
