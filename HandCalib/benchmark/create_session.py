@@ -129,6 +129,30 @@ def set_rotation(src, dst, rotation):
     return file_sha256(dst), packet_hash(dst)[0]
 
 
+def video_only(src, dst, rotation=None):
+    """Re-mux without re-encoding, keeping only the first video stream (audio and data tracks dropped).
+    The display rotation is kept, or set to `rotation` when given. Video packets are verified identical."""
+    if dst.exists():
+        raise FileExistsError(dst)
+    cmd = ["ffmpeg", "-v", "error", "-n", "-i", str(src), "-map", "0:v:0", "-c", "copy", "-map_metadata", "0"]
+    if rotation is not None:
+        cmd += ["-metadata:s:v:0", f"rotate={int(rotation)}"]
+    subprocess.run(cmd + [str(dst)], check=True)
+    if packet_hash(src) != packet_hash(dst):
+        dst.unlink()
+        raise RuntimeError(f"{dst.name}: video packets differ after re-mux")
+    return file_sha256(dst), packet_hash(dst)[0]
+
+
+def decoded_frames(path):
+    """Frames a decoder shows (edit list applied). ffmpeg 4 stream copy does not keep a camera edit list that
+    starts after media time 0 (e.g. Galaxy), so a re-muxed copy can show a few more leading frames."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
+                          "stream=nb_read_frames", "-of", "csv=p=0", str(path)], capture_output=True, text=True,
+                         check=True).stdout
+    return int(out.strip().rstrip(","))
+
+
 def zoom_value(text):
     """digital_zoom: "none" (no digital zoom) or a factor > 1."""
     if text.strip().lower() == "none":
@@ -161,6 +185,9 @@ def main():
     ap.add_argument("--display-rotation", type=int, default=None,
                     help="re-mux every file with this display rotation (e.g. 0 when a landscape shot was "
                          "tagged portrait); pixels are not re-encoded, the change is recorded in sources")
+    ap.add_argument("--strip-audio", action="store_true",
+                    help="keep only the video stream (audio and data tracks removed); pixels are not re-encoded, "
+                         "the change is recorded in sources")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, copy nothing")
     args = ap.parse_args()
 
@@ -274,7 +301,22 @@ def main():
     else:
         session.mkdir(parents=True)
         for stem in roles:
-            if args.display_rotation is None:
+            if args.strip_audio:
+                src_rot = probe(infos[stem]["path"])
+                digest, vph = video_only(infos[stem]["path"], session / files[stem], args.display_rotation)
+                meta["sources"][files[stem]].update({
+                    "original_sha256": file_sha256(infos[stem]["path"]), "sha256": digest,
+                    "audio_removed": True, "video_packets_sha256": vph,
+                    "note": "re-muxed without re-encoding, video stream only; video packets identical to the original"})
+                n_src, n_dst = decoded_frames(infos[stem]["path"]), decoded_frames(session / files[stem])
+                if n_src != n_dst:
+                    meta["sources"][files[stem]]["decoded_frames"] = {
+                        "original": n_src, "copy": n_dst,
+                        "note": "the original's edit list hid leading frames; stream copy does not keep it"}
+                if args.display_rotation is not None:
+                    meta["sources"][files[stem]]["display_rotation_changed"] = {
+                        "to": args.display_rotation, "displayed_size_before": [src_rot["width"], src_rot["height"]]}
+            elif args.display_rotation is None:
                 digest = copy_video(infos[stem]["path"], session / files[stem])
                 meta["sources"][files[stem]]["sha256"] = digest
             else:
