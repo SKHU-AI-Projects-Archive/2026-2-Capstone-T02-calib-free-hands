@@ -98,7 +98,32 @@ function Test-Python([string]$code) {   # (a failing import writes to stderr, wh
     $ErrorActionPreference = $before
     return $ok
 }
-function Test-Guide { return (Test-Python "import mediapipe as mp; mp.solutions.hands.Hands") }
+# (really creates the hand tracker, as the program does: an import alone does not show a missing runtime or model)
+$guideProbe = "import mediapipe as mp; mp.solutions.hands.Hands(model_complexity=1).close()"
+function Test-Guide { return (Test-Python $guideProbe) }
+function Get-GuideError {   # the reason, as Python prints it (the last lines)
+    $before = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $text = (& $python -c $guideProbe 2>&1 | Out-String).Trim()
+    $ErrorActionPreference = $before
+    return (($text -split "`r?`n" | Select-Object -Last 6) -join "`n")
+}
+$packageProbe = "import PySide6.QtWidgets, pyqtgraph, OpenGL, yaml, segno, cv2, numpy"
+function Repair-Conflicts {
+    # A plain "pip install mediapipe" (not --no-deps) adds opencv-contrib-python next to opencv-python and can pull a
+    # numpy 2 that OpenCV 4.10 and MediaPipe 0.10 cannot use: two cv2 packages break each other. Put it right again.
+    $freeze = @(& $python -m pip list --disable-pip-version-check --format=freeze)
+    $extra = @($freeze | ForEach-Object { ($_ -split "==")[0] } |
+              Where-Object { $_ -match "^opencv-(contrib-python|python-headless|contrib-python-headless)$" })
+    $newNumpy = [bool]($freeze | Where-Object { $_ -match "^numpy==([2-9]|\d\d)\." })
+    if (-not $extra.Count -and -not $newNumpy) { return $false }
+    Say "Conflicting packages found ($((@($extra) + $(if ($newNumpy) { 'numpy 2' })) -join ', ')): putting the pinned versions back ..."
+    if ($extra.Count) { & $python -m pip uninstall -y --disable-pip-version-check @extra | Out-Null }
+    $pins = @(Get-Content $requirements | Where-Object { $_ -match "^(numpy|opencv-python)==" })
+    & $python -m pip install --disable-pip-version-check --quiet --force-reinstall --no-deps @pins
+    [void](Install-Guide)   # (the guide's own pins, e.g. protobuf)
+    return $true
+}
 if ($Reinstall -or $have -ne $wanted) {
     Say "Installing the packages (a few hundred MB, only the first time) ..."
     & $python -m pip install --disable-pip-version-check --quiet -r $requirements
@@ -107,10 +132,25 @@ if ($Reinstall -or $have -ne $wanted) {
     if (-not (Install-Guide)) { Stop-With "MediaPipe (the hand guide) could not be installed. Is there an internet connection? Run again to retry." }
     Set-Content -Path $stamp -Value $wanted   # (only when everything was installed, so a failure is retried)
 }
-if (-not (Test-Python "import PySide6.QtWidgets, pyqtgraph, OpenGL, yaml, segno, cv2, numpy")) { Stop-With "A package is missing or broken. Run: .\run_client.ps1 -Reinstall" }
+[void](Repair-Conflicts)   # (at every start: two cv2 packages may still import today, and break after the next update)
+if (-not (Test-Python $packageProbe)) { Stop-With "A package is missing or broken. Run: .\run_client.ps1 -Reinstall" }
 if (-not (Test-Guide)) {   # checked at every start: a missing or broken MediaPipe is repaired, never skipped
-    Say "MediaPipe (the hand guide) is missing or broken: installing it again ..."
-    if (-not (Install-Guide) -or -not (Test-Guide)) { Stop-With "MediaPipe (the hand guide) does not work in this environment. Run: .\run_client.ps1 -Reinstall" }
+    $reason = Get-GuideError
+    if ($reason -match "DLL load failed|VCRUNTIME|MSVCP|msvcp140|vcruntime140") {
+        # the usual one on a computer that never had a program using the Microsoft Visual C++ runtime
+        $winget = Get-Command winget -ErrorAction SilentlyContinue
+        if ($winget) {
+            Say "MediaPipe needs the Microsoft Visual C++ runtime: installing it with winget (Windows may ask for permission) ..."
+            & winget install -e --id Microsoft.VCRedist.2015+.x64 --silent --accept-package-agreements --accept-source-agreements
+        }
+    } else {
+        Say "MediaPipe (the hand guide) is missing or broken: installing it again ..."
+        if (Install-Guide) { & $python -m pip install --disable-pip-version-check --quiet --force-reinstall --no-deps "mediapipe==0.10.21" }   # (a damaged copy counts as installed for pip)
+    }
+    if (-not (Test-Guide)) {
+        Write-Host "[client] MediaPipe says:`n$(Get-GuideError)" -ForegroundColor Yellow
+        Stop-With "MediaPipe (the hand guide) does not work on this computer. Send the lines above (or install https://aka.ms/vs/17/release/vc_redist.x64.exe and run again)."
+    }
 }
 
 # ---- ffmpeg and ffprobe (live picture, PC camera, checking the recordings) ----------------------------------------

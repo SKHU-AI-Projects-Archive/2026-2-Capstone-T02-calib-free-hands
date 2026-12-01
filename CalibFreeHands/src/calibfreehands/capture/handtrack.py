@@ -163,7 +163,8 @@ class HandWorker(QThread):
         try:
             tracker = self._factory()
         except Exception as exc:  # noqa: BLE001
-            self.failed.emit(f"The hand tracking could not be started ({type(exc).__name__}).")
+            reason = " ".join(str(exc).split())[:120]  # one short line: what is wrong is shown, not hidden
+            self.failed.emit(f"The hand tracking could not be started ({type(exc).__name__}{': ' + reason if reason else ''}).")
             return
         try:
             while not self.isInterruptionRequested():
