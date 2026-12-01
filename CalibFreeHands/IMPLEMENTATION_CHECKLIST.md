@@ -1,297 +1,297 @@
-# Implementation checklist
+# 구현 체크리스트
 
-- [x] Python package and PySide6 application shell
-- [x] Non-recursive supported-media discovery
-- [x] ffprobe metadata boundary with explicit missing-tool error
-- [x] Main-window drag and drop input
-- [x] FFmpeg subprocess decoder boundary with frame timestamps
-- [x] Project-local bundled FFmpeg option via imageio-ffmpeg
-- [x] Backend-independent frame processing service and canonical result integration
-- [x] Preview encoder boundary with optional audio mapping
-- [x] Queue start/cancel UI bound to QThread lifecycle
-- [x] One Open button with Windows Common Item Dialog file/folder selection, a warned Qt fallback, canonical queue paths, duplicate prevention, Remove/Clear, and visible item states
-- [x] Sequential whole-queue processing with per-media failure handling, cancellation propagation, and immutable run settings
-- [x] Batch output writability preflight and per-item error details in queue tooltips
-- [x] Persistent resolved output directory with folder picker and single-media automatic result viewer
-- [x] Checkerboard Reference focal input hidden for other calibration backends
-- [x] Sampling and focal aggregation contract
-- [x] Canonical result model with NaN/mask representation
-- [x] NPZ and `run.json` persistence
-- [x] Saved-result viewer with timeline and interactive canvas controls
-- [x] Synthetic multi-frame result fixture tests
-- [x] CSV/JSON export
-- [x] Persistent application settings
-- [x] Processing job lifecycle with cancellation
-- [x] QThread wrapper for non-blocking job execution
-- [x] AnyCalib API adapter and focal extraction/translation regression contract
-- [x] Original WiLoR asset/config boundary adapter
-- [x] Reproducible official WiLoR asset preparation script (MANO intentionally excluded)
-- [x] Project-local CUDA PyTorch runtime and AnyCalib package installation path
-- [x] Core automated tests
-- [x] FFmpeg-backed decoding and sequential frame fallback when ffprobe is unavailable
-- [x] Original AnyCalib backend adapter
-- [x] Original pretrained WiLoR asset/config adapter boundary
-- [x] End-to-end camera-space inference pipeline
-- [x] Result viewer and exports
-- [x] Main-window saved-result reopen action without rerunning inference
-- [x] P0 Windows launcher uses project-local Python and explicit PYTHONPATH
-- [x] P0 authoritative OpenPose hand topology shared by 2D preview and viewer
-- [x] P0 camera translation applied once to joints and MANO vertices
-- [x] P0 optional MANO triangle faces persisted with legacy-NPZ compatibility
-- [x] P0 real pyqtgraph OpenGL result viewer with mesh/skeleton/grid/axis toggles
-- [x] P0.1 QPainter float/NaN-safe overlay rendering and guaranteed painter cleanup
-- [x] P0.1 stage progress and cooperative cancellation callbacks in processing pipeline
-- [x] P0.2 GL item data validation and persistent per-hand item updates
-- [x] P0.2 Qt OpenGL shader-cache reset across repeated viewer contexts
-- [x] P1-A viewer mesh-state synchronization, camera-space references, fit and view presets
-- [x] P1-A.1 viewer mesh opacity, expanded axes and click-context keyboard controls
-- [x] P1-A.2 opaque/translucent mesh state switching and compact sample-count controls
-- [x] P1-B MANO parameter preservation and calibration provenance trace
-- [x] P1-C mesh/skeleton mutual-exclusion visibility controls and compact opacity layout
-- [x] Packaged JSON model and preset configuration with validation
-- [x] Calibration/reconstruction registries for configured backend creation
-- [x] Original AnyCalib + Original WiLoR preset and persistent user default selection
-- [x] GUI model/preset controls with unavailable HandCalib and AnyHand WiLoR entries
-- [x] Selected model/preset provenance retained in `run.json`
-- [x] Explicit comparison configuration rows with add/remove, stable IDs, duplicate model selection, and reference focal input
-- [x] Comparison session manifest with shared calibration/raw-pose outputs and per-row canonical result/preview
-- [x] Multi-configuration presets and persistent full-row default snapshots with legacy settings fallback
-- [x] Bounded per-model focal progress, preview cancellation checks, single-configuration legacy output paths, and file-type-based saved-result viewer routing
-- [x] Original WiLoR raw-pose path preserving source focal and relative MANO geometry before focal application
-- [x] Comparison viewer Overlay/Split modes with per-configuration visibility, stable colors, and shared frame control
-- [x] Linked split cameras, confidence alpha, reference metrics, and CSV/JSON metric export
-- [x] C-2B runtime Reference selection and cached current-frame metric dashboard
-- [x] C-2B source-retaining adaptive Split grid, native visibility checkboxes, configurable swatches, and left/right hue variants
-- [x] C-2B confidence opacity/value/bar/color controls, single-candidate error vectors, and Detach All frame/camera synchronization
-- [x] C-2B true in-viewport metric HUD with adjustable corner, size, and background opacity
-- [x] C-2B projected Reference-to-candidate per-joint error/name annotations; raw arrays remain unchanged
-- [x] C-2B Detection Confidence terminology and whole-hand display; mesh opacity remains independent
-- [x] C-2B play-time control auto-hide, activity restore, pause visibility, and F11/Escape fullscreen handling
-- [x] C-2B compact semantic controls, More/Detach menu, and drag-to-reorder result panels with runtime-only order
-- [x] C-2B current-Reference CSV/JSON export and per-joint detail table
-- [x] C-2B timestamp-driven monotonic playback, speed presets, frame dropping, and active-view-only updates
-- [x] C-2B in-place HUD value updates, widget reuse, and stylesheet/layout churn removal
-- [x] C-2B optional playback statistics and reusable OpenGL geometry items; no inference or CUDA work during playback
-- [x] C-2B frame-value HUD updates preserve widget identities; geometry changes update the active view once
-- [x] Comparison viewer session opening without inference rerun; source frames decoded once and shared
-- [x] Milestone B bundle format: atomic ZIP-compatible `.cfh` with canonical `result.npz` and validated `metadata.json`
-- [x] Safe result filenames, SHA256 source identity, model/checkpoint/MANO provenance, and file-scoped collision handling
-- [x] Temporary per-media processing workspace; normal Output contains only user-facing `.cfh` results
-- [x] Automatic preview generation disabled while retaining the audio preference for future explicit preview export
-- [x] `View Results...` opens one or multiple `.cfh` files and rejects mixed source SHA256 selections
-- [x] ResultViewer and ComparisonViewer load bundles without extracting them; missing/changed source media does not block 3D viewing
-- [x] Canonical legacy NPZ/session loading remains available; raw-pose NPZ gives a readable validation error
-- [x] Windows-native media picker, stable configuration headings, aligned settings, persistent input/result directories, and no unused Preserve audio control
-- [x] Milestone B Offscreen Qt, bundle validation, atomic cleanup, output cleanliness, source identity, and auto-viewer tests
-- [x] Milestone C-1 native media dialog, compact controls, Checkerboard focal filenames, validated persistent/importable User Presets, and unique WiLoR reuse
-- [x] C-1 Fix Pass shared configuration grid, compact local control groups, preset origin tracking, and explicit overwrite/Save As
-- [x] C-1 Fix Pass manually approved in the Windows GUI
-- [x] C-2A Qt-independent metric registry and canonical frame/hand alignment
-- [x] C-2A per-joint, wrist, raw camera-space, depth, translation, relative wrist, MPVPE, and Procrustes metrics
-- [x] C-2A explicit protocol-pending states for unreproduced WiLoR benchmark/temporal metrics
-- [x] C-2B viewport-first presentation: compact controls, selected metric overlays, Reference badge, on-demand 21-joint details, and no permanent metric table
-- [x] C-2B duplicate Checkerboard Reference Focal row label removed while retaining the header and value control
-- [x] C-2B presentation stabilization: fixed viewport overlay chrome, pin, mouse restore, compact menus, text-only HUD, bounded annotation modes, and pointer-based panel reorder
-- [x] C-2B shared asynchronous MediaFrameProvider with lazy FFmpeg frames, source identity sharing, and a 384 MiB byte-bounded LRU cache
-- [x] C-2B viewer frame requests remain non-blocking; copied QImage display storage survives cache eviction
-- [x] C-2B static image sources use one cached RGB frame; missing and changed source media remain non-blocking for 3D results
-- [x] C-2B automated and Windows GUI validation completed; user manually approved final acceptance on 2026-11-03
+- [x] Python 패키지 및 PySide6 애플리케이션 셸
+- [x] 지원 미디어의 비재귀 탐색
+- [x] ffprobe 메타데이터 경계 및 도구 누락 시 명시적 오류 처리
+- [x] 메인 창 드래그 앤 드롭 입력
+- [x] 프레임 타임스탬프를 제공하는 FFmpeg 서브프로세스 디코더 경계
+- [x] imageio-ffmpeg를 통한 프로젝트 로컬 번들 FFmpeg 옵션
+- [x] 백엔드 독립적인 프레임 처리 서비스 및 정규 결과 통합
+- [x] 선택적 오디오 매핑을 지원하는 미리보기 인코더 경계
+- [x] QThread 수명 주기에 연결된 대기열 시작/취소 UI
+- [x] 열기 버튼 하나로 Windows Common Item Dialog 파일/폴더 선택(경고를 표시하는 Qt 대체 경로 포함), 정규화된 대기열 경로, 중복 방지, 제거/비우기, 항목 상태 표시
+- [x] 미디어별 실패 처리, 취소 전파, 변경 불가능한 실행 설정을 갖춘 대기열 전체 순차 처리
+- [x] 일괄 출력 쓰기 가능 여부 사전 점검 및 대기열 툴팁의 항목별 오류 상세
+- [x] 폴더 선택기가 있는 영구 저장 출력 디렉터리(해석된 경로)와 단일 미디어 결과 뷰어 자동 열기
+- [x] 다른 캘리브레이션 백엔드에서는 Checkerboard Reference 초점 입력 숨김
+- [x] 샘플링 및 초점 거리 집계 규약
+- [x] NaN/마스크 표현을 갖춘 정규 결과 모델
+- [x] NPZ 및 `run.json` 저장
+- [x] 타임라인과 대화형 캔버스 컨트롤을 갖춘 저장 결과 뷰어
+- [x] 합성 다중 프레임 결과 픽스처 테스트
+- [x] CSV/JSON 내보내기
+- [x] 애플리케이션 설정 영구 저장
+- [x] 취소를 지원하는 처리 작업 수명 주기
+- [x] 논블로킹 작업 실행을 위한 QThread 래퍼
+- [x] AnyCalib API 어댑터 및 초점 거리 추출/이동 회귀 규약
+- [x] 원본 WiLoR 자산/설정 경계 어댑터
+- [x] 재현 가능한 공식 WiLoR 자산 준비 스크립트(MANO는 의도적으로 제외)
+- [x] 프로젝트 로컬 CUDA PyTorch 런타임 및 AnyCalib 패키지 설치 경로
+- [x] 핵심 자동화 테스트
+- [x] FFmpeg 기반 디코딩 및 ffprobe 사용 불가 시 순차 프레임 대체 경로
+- [x] 원본 AnyCalib 백엔드 어댑터
+- [x] 원본 사전학습 WiLoR 자산/설정 어댑터 경계
+- [x] 종단 간 카메라 공간 추론 파이프라인
+- [x] 결과 뷰어 및 내보내기
+- [x] 추론을 다시 실행하지 않고 메인 창에서 저장 결과를 다시 여는 동작
+- [x] P0 Windows 런처가 프로젝트 로컬 Python과 명시적 PYTHONPATH를 사용
+- [x] P0 2D 미리보기와 뷰어가 공유하는 공식 OpenPose 손 토폴로지
+- [x] P0 카메라 이동을 관절과 MANO 정점에 한 번만 적용
+- [x] P0 레거시 NPZ와의 호환성을 유지하며 선택적 MANO 삼각형 면 저장
+- [x] P0 메시/스켈레톤/격자/축 토글을 갖춘 실제 pyqtgraph OpenGL 결과 뷰어
+- [x] P0.1 QPainter float/NaN 안전 오버레이 렌더링 및 painter 정리 보장
+- [x] P0.1 처리 파이프라인의 단계별 진행률 및 협력적 취소 콜백
+- [x] P0.2 GL 항목 데이터 검증 및 손별 항목의 영구 갱신
+- [x] P0.2 반복되는 뷰어 컨텍스트에 걸친 Qt OpenGL 셰이더 캐시 초기화
+- [x] P1-A 뷰어 메시 상태 동기화, 카메라 공간 기준선, 맞춤 및 시점 프리셋
+- [x] P1-A.1 뷰어 메시 불투명도, 확장된 축, 클릭 컨텍스트 키보드 컨트롤
+- [x] P1-A.2 불투명/반투명 메시 상태 전환 및 간결한 샘플 수 컨트롤
+- [x] P1-B MANO 파라미터 보존 및 캘리브레이션 출처 추적
+- [x] P1-C 메시/스켈레톤 상호 배타적 표시 컨트롤 및 간결한 불투명도 레이아웃
+- [x] 검증을 포함한 패키지 JSON 모델 및 프리셋 설정
+- [x] 설정된 백엔드 생성을 위한 캘리브레이션/복원 레지스트리
+- [x] Original AnyCalib + Original WiLoR 프리셋 및 사용자 기본값 영구 선택
+- [x] HandCalib 및 AnyHand WiLoR 항목이 사용 불가로 표시되는 GUI 모델/프리셋 컨트롤
+- [x] 선택한 모델/프리셋 출처를 `run.json`에 보존
+- [x] 추가/제거, 고정 ID, 중복 모델 선택, 기준 초점 입력을 지원하는 명시적 비교 설정 행
+- [x] 공유 캘리브레이션/원시 자세 출력과 행별 정규 결과/미리보기를 갖춘 비교 세션 매니페스트
+- [x] 다중 설정 프리셋 및 레거시 설정 대체 경로를 갖춘 전체 행 기본값 스냅샷 영구 저장
+- [x] 모델별 초점 거리 진행률 범위 제한, 미리보기 취소 확인, 단일 설정 레거시 출력 경로, 파일 형식 기반 저장 결과 뷰어 라우팅
+- [x] 초점 적용 전 원본 초점과 상대 MANO 형상을 보존하는 Original WiLoR 원시 자세 경로
+- [x] 설정별 표시 여부, 고정 색상, 공유 프레임 컨트롤을 갖춘 비교 뷰어 Overlay/Split 모드
+- [x] 연동된 Split 카메라, 신뢰도 알파, 기준 지표, CSV/JSON 지표 내보내기
+- [x] C-2B 런타임 Reference 선택 및 캐시된 현재 프레임 지표 대시보드
+- [x] C-2B 원본 유지 적응형 Split 격자, 기본 표시 체크박스, 설정 가능한 색상 견본, 좌/우 색조 변형
+- [x] C-2B 신뢰도 불투명도/값/막대/색상 컨트롤, 단일 후보 오차 벡터, Detach All 프레임/카메라 동기화
+- [x] C-2B 조절 가능한 모서리, 크기, 배경 불투명도를 갖춘 실제 뷰포트 내 지표 HUD
+- [x] C-2B 투영된 Reference-후보 간 관절별 오차/이름 주석. 원시 배열은 변경되지 않음
+- [x] C-2B Detection Confidence 용어 및 손 전체 표시. 메시 불투명도는 독립적으로 유지
+- [x] C-2B 재생 중 컨트롤 자동 숨김, 활동 시 복원, 일시정지 시 표시, F11/Escape 전체 화면 처리
+- [x] C-2B 간결한 의미 기반 컨트롤, More/Detach 메뉴, 런타임 전용 순서의 드래그 재정렬 결과 패널
+- [x] C-2B 현재 Reference 기준 CSV/JSON 내보내기 및 관절별 상세 표
+- [x] C-2B 타임스탬프 기반 단조 재생, 속도 프리셋, 프레임 드롭, 활성 뷰 전용 갱신
+- [x] C-2B 제자리 HUD 값 갱신, 위젯 재사용, 스타일시트/레이아웃 변동 제거
+- [x] C-2B 선택적 재생 통계 및 재사용 가능한 OpenGL 지오메트리 항목. 재생 중 추론이나 CUDA 작업 없음
+- [x] C-2B 프레임 값 HUD 갱신 시 위젯 ID 유지. 지오메트리 변경은 활성 뷰를 한 번만 갱신
+- [x] 추론 재실행 없이 비교 뷰어 세션 열기. 원본 프레임은 한 번만 디코딩하여 공유
+- [x] Milestone B bundle 형식: 정규 `result.npz`와 검증된 `metadata.json`을 담은 원자적 ZIP 호환 `.cfh`
+- [x] 안전한 결과 파일명, SHA256 원본 식별, 모델/체크포인트/MANO 출처, 파일 단위 충돌 처리
+- [x] 미디어별 임시 처리 작업 공간. 일반 Output에는 사용자용 `.cfh` 결과만 포함
+- [x] 향후 명시적 미리보기 내보내기를 위해 오디오 설정은 유지하되 자동 미리보기 생성은 비활성화
+- [x] `View Results...`가 하나 또는 여러 `.cfh` 파일을 열고 SHA256이 서로 다른 원본이 섞인 선택은 거부
+- [x] ResultViewer와 ComparisonViewer가 bundle을 풀지 않고 직접 로드. 원본 미디어가 없거나 변경되어도 3D 보기는 막히지 않음
+- [x] 정규 레거시 NPZ/세션 로딩 유지. 원시 자세 NPZ는 읽기 쉬운 검증 오류 표시
+- [x] Windows 네이티브 미디어 선택기, 고정된 설정 제목, 정렬된 설정, 입력/결과 디렉터리 영구 저장, 불필요한 Preserve audio 컨트롤 제거
+- [x] Milestone B 오프스크린 Qt, bundle 검증, 원자적 정리, 출력 청결성, 원본 식별, 자동 뷰어 테스트
+- [x] Milestone C-1 네이티브 미디어 대화상자, 간결한 컨트롤, Checkerboard 초점 파일명, 검증되고 영구 저장/가져오기 가능한 사용자 프리셋, WiLoR 고유 재사용
+- [x] C-1 수정 단계: 공유 설정 격자, 간결한 로컬 컨트롤 그룹, 프리셋 출처 추적, 명시적 덮어쓰기/다른 이름으로 저장
+- [x] C-1 수정 단계를 Windows GUI에서 수동 승인
+- [x] C-2A Qt 독립적인 지표 레지스트리 및 정규 프레임/손 정렬
+- [x] C-2A 관절별, 손목, 원시 카메라 공간, 깊이, 이동, 상대 손목, MPVPE, Procrustes 지표
+- [x] C-2A 재현되지 않은 WiLoR 벤치마크/시간 지표에 대한 명시적 프로토콜 대기 상태
+- [x] C-2B 뷰포트 우선 표현: 간결한 컨트롤, 선택한 지표 오버레이, Reference 배지, 요청 시 21개 관절 상세, 상시 지표 표 없음
+- [x] C-2B 중복된 Checkerboard Reference Focal 행 라벨 제거(헤더와 값 컨트롤은 유지)
+- [x] C-2B 표현 안정화: 고정된 뷰포트 오버레이 크롬, 핀, 마우스 복원, 간결한 메뉴, 텍스트 전용 HUD, 범위가 제한된 주석 모드, 포인터 기반 패널 재정렬
+- [x] C-2B 지연 FFmpeg 프레임, 원본 식별 공유, 384 MiB 바이트 제한 LRU 캐시를 갖춘 공유 비동기 MediaFrameProvider
+- [x] C-2B 뷰어 프레임 요청은 논블로킹으로 유지. 복사된 QImage 표시 저장소는 캐시 제거 후에도 유지됨
+- [x] C-2B 정적 이미지 원본은 캐시된 RGB 프레임 하나를 사용. 원본 미디어가 없거나 변경되어도 3D 결과는 논블로킹
+- [x] C-2B 자동화 및 Windows GUI 검증 완료. 사용자가 2026-11-03에 최종 인수를 수동 승인
 
 
-## C-2B Final Stabilization and Hardening
+## C-2B 최종 안정화 및 강화
 
-- [x] QWindow-safe activity filtering and QComboBox-safe menu close handling
-- [x] Unified dropdown hover/click behavior for QToolButton menus and visible QComboBox selectors; button/popup transit, outside click, second toggle, action close, and Escape
-- [x] Checked Pin presentation, pinned visibility, and mouse-movement control restore
-- [x] HUD has no scroll area or result separators; adaptive font fit, transparent default, and reusable per-frame labels
-- [x] Comparison presentation tracks requested and presented frames separately; source misses retain the full previous presentation and stale frame-ready events are discarded
-- [x] Comparison frame-ready transition updates source, 2D, 3D, HUD/metrics, annotations, slider, and status from one presented-frame index
-- [x] Playback clock continues while decoding; pause invalidates pending playback presentation and paused manual seek remains exact
-- [x] Targeted viewer/presentation/media-provider tests pass; full suite result recorded in VALIDATION_CHECKLIST.md
-- [x] Actual three-result Windows Comparison Viewer inspected in Overlay and Split without inference rerun; source frames, pose overlays, metrics, pin state, and playback updates observed
-- [x] C-2B complete; user manually approved final acceptance on 2026-11-03
+- [x] QWindow 안전 활동 필터링 및 QComboBox 안전 메뉴 닫기 처리
+- [x] QToolButton 메뉴와 표시되는 QComboBox 선택기의 통합 드롭다운 hover/클릭 동작. 버튼/팝업 이동, 바깥 클릭, 두 번째 토글, 동작 시 닫기, Escape
+- [x] 체크된 Pin 표시, 고정된 가시성, 마우스 이동 시 컨트롤 복원
+- [x] HUD에 스크롤 영역과 결과 구분선 없음. 적응형 글꼴 맞춤, 투명 기본값, 프레임별 라벨 재사용
+- [x] 비교 표시 상태가 요청 프레임과 표시된 프레임을 따로 추적. 원본 누락 시 이전 표시 전체를 유지하고 오래된 frame-ready 이벤트는 폐기
+- [x] 비교 frame-ready 전환이 하나의 표시 프레임 인덱스에서 원본, 2D, 3D, HUD/지표, 주석, 슬라이더, 상태를 갱신
+- [x] 디코딩 중에도 재생 시계가 계속 진행. 일시정지는 대기 중인 재생 표시를 무효화하고 일시정지 상태의 수동 탐색은 정확하게 유지
+- [x] 대상 뷰어/표시/미디어 제공자 테스트 통과. 전체 테스트 결과는 VALIDATION_CHECKLIST.md에 기록
+- [x] 추론 재실행 없이 실제 3개 결과의 Windows 비교 뷰어를 Overlay와 Split에서 검사. 원본 프레임, 자세 오버레이, 지표, 핀 상태, 재생 갱신을 확인
+- [x] C-2B 완료. 사용자가 2026-11-03에 최종 인수를 수동 승인
 
-## C-2C Unified Result Viewer
+## C-2C 통합 결과 뷰어
 
-- [x] Saved `.cfh` files use the same modern ComparisonViewer shell for one result and for 2+ same-source results; automatic post-processing preview follows the same route
-- [x] Single-result mode has a Result title and result identity HUD, retains Overlay/Split and the shared timestamp-based playback/provider path, and hides reference selection, comparison metrics, error vectors, comparison exports, and result reordering
-- [x] Single-result mode does not calculate reference metrics or expose self-reference error labels; joint-name annotations and detector-confidence display remain available
-- [x] MANO topology in a single result enables the Mesh toggle independently of the comparison controls
-- [x] Single-result bundles can be opened without a source hash; multi-result source SHA256 matching remains required
-- [x] Single-result static images use one cached RGB frame and remain seek-safe across result frames
-- [x] Single-result playback probe measured 29.75 source fps at 1x and 59.75 source fps at 2x on the local 570-frame sample; playback uses the shared 384 MiB bounded provider
-- [x] QApplication shutdown closes the shared media providers so decoder workers stop before Qt objects are torn down
-- [x] Legacy ResultViewer and NPZ/session loading implementation remain present for compatibility
+- [x] 저장된 `.cfh` 파일은 결과 1개와 동일 원본 결과 2개 이상 모두 같은 최신 ComparisonViewer 셸을 사용. 처리 후 자동 미리보기도 같은 경로를 따름
+- [x] 단일 결과 모드는 Result 제목과 결과 식별 HUD를 갖고, Overlay/Split과 공유 타임스탬프 기반 재생/제공자 경로를 유지하며, 기준 선택, 비교 지표, 오차 벡터, 비교 내보내기, 결과 재정렬은 숨김
+- [x] 단일 결과 모드는 기준 지표를 계산하지 않고 자기 참조 오차 라벨도 표시하지 않음. 관절 이름 주석과 검출기 신뢰도 표시는 계속 사용 가능
+- [x] 단일 결과의 MANO 토폴로지가 비교 컨트롤과 무관하게 Mesh 토글을 활성화
+- [x] 단일 결과 bundle은 원본 해시 없이도 열 수 있음. 다중 결과에서는 원본 SHA256 일치가 계속 필요
+- [x] 단일 결과의 정적 이미지는 캐시된 RGB 프레임 하나를 사용하며 결과 프레임 전반에서 탐색 안전성 유지
+- [x] 단일 결과 재생 측정: 로컬 570프레임 샘플에서 1x는 원본 29.75 fps, 2x는 원본 59.75 fps. 재생은 공유 384 MiB 제한 제공자를 사용
+- [x] QApplication 종료 시 공유 미디어 제공자를 닫아 Qt 객체가 해제되기 전에 디코더 작업자를 중지
+- [x] 호환성을 위해 레거시 ResultViewer와 NPZ/세션 로딩 구현은 유지
 
-## First-User UX & Stability Pass
+## 첫 사용자 UX 및 안정성 개선
 
-### P0 Stability / functional bugs
+### P0 안정성 / 기능 버그
 
-- [x] Fix Windows Common Item Dialog initialization/selection failure (HRESULT 0x80004002); native picker remains the normal Windows path and fallback is reserved for genuine unavailability
-- [x] Add shared MediaFrameProvider acquire/release ownership; same-source viewers share providers, final release removes registry entry, stops worker, and releases cache/resources
-- [x] Preserve bounded per-provider cache and prohibit full-video preload while ensuring unused source caches do not accumulate across A/B/C open-play-close sequence
-- [x] Fix Error Vectors candidate selection UI; no unexplained tiny popup, repeated Off/Candidate transitions work, and selected/rendered state stays synchronized
-- [x] Separate requested HUD size (Small/Medium/Large) from effective fitted font size and restore requested size when viewport space permits
-- [x] Prevent transient HUD shrink from popup, menu focus, or check-state changes when viewport/content are unchanged
-- [x] Keep Reference identity, focal value/unit, and badge semantically together with natural narrow-viewport wrapping
+- [x] Windows Common Item Dialog 초기화/선택 실패(HRESULT 0x80004002) 수정. 네이티브 선택기가 일반적인 Windows 경로로 유지되고, 대체 경로는 실제로 사용할 수 없을 때만 사용
+- [x] 공유 MediaFrameProvider 획득/해제 소유권 추가. 동일 원본 뷰어는 제공자를 공유하고, 마지막 해제 시 레지스트리 항목을 제거하고 작업자를 중지하며 캐시/리소스를 해제
+- [x] 제공자별 캐시 범위 제한을 유지하고 전체 비디오 사전 로드를 금지하면서, A/B/C 열기-재생-닫기 순서 동안 사용하지 않는 원본 캐시가 누적되지 않도록 보장
+- [x] Error Vectors 후보 선택 UI 수정. 설명 없는 작은 팝업이 없고, Off/Candidate 전환을 반복해도 동작하며, 선택 상태와 렌더링 상태가 동기화됨
+- [x] 요청한 HUD 크기(Small/Medium/Large)를 실제로 맞춘 글꼴 크기와 분리하고, 뷰포트 공간이 허용되면 요청 크기를 복원
+- [x] 뷰포트/내용이 변하지 않았다면 팝업, 메뉴 포커스, 체크 상태 변경으로 HUD가 일시적으로 줄어들지 않도록 방지
+- [x] Reference 식별, 초점 값/단위, 배지를 의미상 함께 유지하고 좁은 뷰포트에서 자연스럽게 줄바꿈
 
-### Main Window first-user UX
+### 메인 창 첫 사용자 UX
 
-- [x] Keep Preset selector/actions/Set as default in Preset row; move Add Configuration out of Preset row
-- [x] Add a `+ Add` control below the configuration table, aligned with Name and kept beneath the last row
-- [x] Reorder configuration columns to Name, Calibration, Focal, Reconstruction, Action
-- [x] Use Manual Focal consistently in the selector, configuration row, Viewer result/configuration names, and newly created user-facing names; retain `checkerboard_reference` and normalize historical display names in presentation only, without rewriting metadata or renaming files
-- [x] Label the numeric parameter Focal (px); enable it only for Manual Focal and show a clear disabled/N/A state for other calibration choices
-- [x] Relocate Sampling/Sample Count/Aggregate toward processing configuration and Theme/Language toward application preferences and Output
-- [x] Compact Output path, Browse, and Collision into one logical row with stretch priority on the path field
+- [x] 프리셋 선택기/동작/기본값으로 설정을 Preset 행에 유지하고 Add Configuration은 Preset 행 밖으로 이동
+- [x] 설정 표 아래에 Name과 정렬되고 마지막 행 아래에 유지되는 `+ Add` 컨트롤 추가
+- [x] 설정 열 순서를 Name, Calibration, Focal, Reconstruction, Action으로 변경
+- [x] 선택기, 설정 행, 뷰어 결과/설정 이름, 새로 만든 사용자용 이름에서 Manual Focal을 일관되게 사용. `checkerboard_reference`는 유지하고 이전 표시 이름은 메타데이터를 다시 쓰거나 파일 이름을 바꾸지 않고 표시 단계에서만 정규화
+- [x] 숫자 파라미터를 Focal (px)로 표기. Manual Focal에서만 활성화하고 다른 캘리브레이션 선택에서는 비활성/N/A 상태를 명확히 표시
+- [x] Sampling/Sample Count/Aggregate는 처리 설정 쪽으로, Theme/Language는 애플리케이션 환경설정과 Output 쪽으로 이동
+- [x] Output 경로, Browse, Collision을 하나의 논리적 행으로 압축하고 경로 필드가 우선적으로 늘어나도록 설정
 
-### Viewer first-user UX
+### 뷰어 첫 사용자 UX
 
-- [x] Add balanced horizontal margins to playback footer controls
-- [x] Replace Speed dropdown with adjacent-preset stepper; preserve preset sequence, current source time, and timestamp clock behavior
-- [x] Replace Previous/Play/Pause/Next text buttons with Qt-native media icons and retain tooltips/accessibility names
-- [x] Replace Overlay/Split buttons with an exclusive two-state segmented control
-- [x] Make Pin a clear ON/OFF toggle with explicit auto-hide semantics
-- [x] Simplify comparison toolbar start to `Layout [switch] [pin icon]`, with state tooltip and palette-aware icon-only Pin
-- [x] Rename the comparison toolbar group to `View`; give the icon-only Pin a visible neutral button surface and border in OFF/ON states
-- [x] Reduce the Pin button to 26-by-26 px; use a subdued green ON surface with a white vector pin while retaining the gray OFF state
-- [x] Support HUD drag, pointer ownership, nearest-corner snap, and non-blocking 120–180 ms snap animation
-- [x] Keep HUD visual settings available; remove corner menu actions if drag becomes the primary position control
-- [x] Rename annotation menu Joints to Annotations while retaining the separate Joint geometry checkbox
-- [x] Keep Manual Focal identity, focal number/unit, and Reference badge naturally grouped and wrapped (for example, `Manual Focal 1500 px [REFERENCE]`)
+- [x] 재생 하단 컨트롤에 균형 잡힌 좌우 여백 추가
+- [x] Speed 드롭다운을 인접 프리셋 스테퍼로 교체. 프리셋 순서, 현재 원본 시간, 타임스탬프 시계 동작을 유지
+- [x] Previous/Play/Pause/Next 텍스트 버튼을 Qt 네이티브 미디어 아이콘으로 교체하고 툴팁과 접근성 이름 유지
+- [x] Overlay/Split 버튼을 상호 배타적인 두 상태 세그먼트 컨트롤로 교체
+- [x] Pin을 자동 숨김 의미가 명확한 ON/OFF 토글로 변경
+- [x] 비교 툴바의 시작 부분을 `Layout [switch] [pin icon]`으로 단순화하고, 상태 툴팁과 팔레트를 따르는 아이콘 전용 Pin 제공
+- [x] 비교 툴바 그룹 이름을 `View`로 변경. 아이콘 전용 Pin에 OFF/ON 상태 모두에서 눈에 보이는 중립 버튼 면과 테두리 부여
+- [x] Pin 버튼을 26x26 px로 축소. 차분한 녹색 ON 면과 흰색 벡터 핀을 사용하고 회색 OFF 상태는 유지
+- [x] HUD 드래그, 포인터 소유권, 가장 가까운 모서리로 스냅, 논블로킹 120–180 ms 스냅 애니메이션 지원
+- [x] HUD 시각 설정은 계속 사용 가능하게 유지. 드래그가 주된 위치 조절 수단이 되면 모서리 메뉴 동작은 제거
+- [x] 주석 메뉴의 Joints를 Annotations로 이름 변경하되 별도의 Joint 지오메트리 체크박스는 유지
+- [x] Manual Focal 식별, 초점 숫자/단위, Reference 배지를 자연스럽게 묶고 줄바꿈(예: `Manual Focal 1500 px [REFERENCE]`)
 
-All implementation items above are complete. Remaining user and Windows GUI acceptance is tracked in `VALIDATION_CHECKLIST.md`; implementation completion alone does not establish overall readiness.
+위의 모든 구현 항목이 완료되었습니다. 남은 사용자 및 Windows GUI 인수는 `VALIDATION_CHECKLIST.md`에서 추적하며, 구현 완료만으로 전체 준비 상태가 확정되지는 않습니다.
 
-## Phase 2 Fixed Metric Workspace and Shared Camera
+## Phase 2 고정 지표 작업 공간 및 공유 카메라
 
-- [x] Keep the three grid planes, positive raw camera-space axes, and major numeric labels fixed to X/Y [-1, 1] m and Z [0, 2] m with 0.1 m minor and 0.5 m major spacing; Grid also controls numeric labels and Axis controls axis names/lines.
-- [x] Keep Metric Overview and its fixed workspace-centered 20-degree elevation / 45-degree azimuth framing available; Phase 2.1 adds whole-video GT Hand View as the initial camera and Reset behavior.
-- [x] Make Fit All explicit and fit only finite geometry from the current frame and visible hands/results, without moving or scaling workspace references or mutating canonical arrays.
-- [x] Share camera parameters between Overlay, visible Split panels, and detached comparison panels; preserve the active camera pose when switching Overlay/Split.
+- [x] 세 개의 격자 평면, 양의 원시 카메라 공간 축, 주요 숫자 라벨을 X/Y [-1, 1] m, Z [0, 2] m에 고정하고 보조 간격은 0.1 m, 주 간격은 0.5 m로 유지. Grid는 숫자 라벨도 제어하고 Axis는 축 이름/선을 제어.
+- [x] Metric Overview와 작업 공간 중심에 고정된 고도 20도 / 방위각 45도 프레임을 계속 제공. Phase 2.1에서 전체 비디오 GT Hand View를 초기 카메라 및 Reset 동작으로 추가.
+- [x] Fit All을 명시적 동작으로 만들고, 작업 공간 기준을 이동하거나 크기를 바꾸거나 정규 배열을 변경하지 않으면서 현재 프레임과 표시 중인 손/결과의 유한 지오메트리에만 맞춤.
+- [x] Overlay, 표시 중인 Split 패널, 분리된 비교 패널 간에 카메라 파라미터를 공유. Overlay/Split 전환 시 활성 카메라 자세를 유지.
 
-## Phase 2.1 Whole-Video GT Hand Framing
+## Phase 2.1 전체 비디오 GT 손 프레이밍
 
-- [x] Compute the selected GT (or sole result) whole-video detected finite wrist median and robust all-joint 2.5–97.5 percentile extent once per loaded result/GT selection; apply only the camera transform.
-- [x] Use the selected GT framing for initial Hand View; candidate results do not affect the default framing, and playback/seek never recenter the camera.
-- [x] Keep Metric Overview at the fixed Phase 2 workspace camera; Fit All remains based on current-frame visible geometry; Reset restores Hand View.
-- [x] Historical Phase 2.1 behavior: cache GT framing without camera movement. **Superseded by Phase D.1 Stabilization**, which immediately refocuses both saved Space poses on GT selection.
-- [x] Keep Front/Side/Top orientation-only relative to current center/distance, and synchronize Hand View / Metric Overview across Overlay and Split.
+- [x] 선택한 GT(또는 유일한 결과)의 전체 비디오에서 검출된 유한 손목 중앙값과, 모든 관절에 대한 견고한 2.5–97.5 백분위 범위를 로드된 결과/GT 선택마다 한 번만 계산하고 카메라 변환에만 적용.
+- [x] 초기 Hand View에 선택한 GT 프레이밍을 사용. 후보 결과는 기본 프레이밍에 영향을 주지 않으며, 재생/탐색은 카메라를 다시 중앙에 맞추지 않음.
+- [x] Metric Overview는 고정된 Phase 2 작업 공간 카메라로 유지. Fit All은 현재 프레임에 표시된 지오메트리 기준으로 유지. Reset은 Hand View를 복원.
+- [x] 과거 Phase 2.1 동작: 카메라 이동 없이 GT 프레이밍을 캐시. **Phase D.1 Stabilization에서 대체됨**. 이제 GT 선택 시 저장된 두 Space 자세를 즉시 GT로 다시 맞춤.
+- [x] Front/Side/Top은 현재 중심/거리를 기준으로 방향만 바꾸도록 유지하고, Overlay와 Split에서 Hand View / Metric Overview를 동기화.
 
-## Phase C Physical / Hand 3D Space
+## Phase C 물리 / 손 3D 공간
 
-- [x] Add shared Physical/Hand runtime mode to the unified result/comparison Viewer; default remains fixed X/Y [-1, 1] m and Z [0, 2] m Physical workspace.
-- [x] Present physical camera Y as display-up without changing raw camera-space arrays; use real metric bounds and adaptive 1/2/5 grid spacing in Hand Space.
-- [x] Cache robust whole-video Hand bounds from selected GT (or sole result), using detected finite joints and MANO vertices, percentile extents, frame-center outlier filtering, padding, and a 0.2 m minimum span; fall back to Physical bounds without valid geometry.
-- [x] Separate numeric scale Labels from Grid and Axis visibility. Physical/Hand changes preserve the active frame; GT selection camera behavior is superseded by Phase D.1 Stabilization.
-- [x] Expose Focus GT / Focus Hands, Space Overview, and Fit All as separate camera actions; synchronize workspace and labels across Overlay, Split, and existing detached views.
-- [x] Correct README's built-in Original preset description to all-frame sampling, matching the Phase B implementation.
+- [x] 통합 결과/비교 Viewer에 공유 Physical/Hand 런타임 모드 추가. 기본값은 고정된 X/Y [-1, 1] m, Z [0, 2] m Physical 작업 공간.
+- [x] 원시 카메라 공간 배열을 바꾸지 않고 물리 카메라 Y를 표시상 위쪽으로 표현. Hand Space에서는 실제 지표 범위와 적응형 1/2/5 격자 간격 사용.
+- [x] 선택한 GT(또는 유일한 결과)에서 검출된 유한 관절과 MANO 정점, 백분위 범위, 프레임 중심 이상치 필터링, 패딩, 0.2 m 최소 범위를 사용해 견고한 전체 비디오 Hand 범위를 캐시. 유효한 지오메트리가 없으면 Physical 범위로 대체.
+- [x] 숫자 스케일 Labels를 Grid 및 Axis 표시와 분리. Physical/Hand 변경은 활성 프레임을 유지하고, GT 선택 시 카메라 동작은 Phase D.1 Stabilization으로 대체됨.
+- [x] Focus GT / Focus Hands, Space Overview, Fit All을 별도의 카메라 동작으로 제공. Overlay, Split, 기존 분리 뷰 전반에서 작업 공간과 라벨을 동기화.
+- [x] README의 기본 제공 Original 프리셋 설명을 Phase B 구현에 맞게 전체 프레임 샘플링으로 수정.
 
-## Phase C.1A Workspace Geometry and Controls Stabilization
+## Phase C.1A 작업 공간 지오메트리 및 컨트롤 안정화
 
-- [x] Use one centered cubic workspace model for all three grid planes, axis lines, numeric labels, and workspace framing in both Physical and Hand modes.
-- [x] Preserve robust whole-video Hand bounds while expanding them to a cube; keep all raw camera-space results unchanged and retain Physical fallback for missing/invalid geometry.
-- [x] Derive label offsets from workspace scale, show actual metric ticks with normalized zero labels, and remove stale numeric label items when changing modes.
-- [x] Replace the Labels checkbox with an accessible On/Off switch; consolidate View, Space, Labels, and Pin in the palette-aware primary control strip and remove duplicate state text.
-- [x] Preserve camera/frame behavior and keep Grid, Axis, and numeric Labels visibility independent.
-- [ ] Native Windows visual acceptance and manual playback review remain pending; Phase C.1B camera behavior and detached-view redesign are deferred.
+- [x] Physical과 Hand 모드 모두에서 세 격자 평면, 축 선, 숫자 라벨, 작업 공간 프레이밍에 중앙 정렬된 하나의 정육면체 작업 공간 모델 사용.
+- [x] 견고한 전체 비디오 Hand 범위를 유지하면서 정육면체로 확장. 모든 원시 카메라 공간 결과는 변경하지 않고, 지오메트리가 없거나 잘못된 경우 Physical 대체 경로 유지.
+- [x] 라벨 오프셋을 작업 공간 스케일에서 유도하고, 정규화된 0 라벨과 함께 실제 지표 눈금을 표시하며, 모드 변경 시 오래된 숫자 라벨 항목을 제거.
+- [x] Labels 체크박스를 접근 가능한 On/Off 스위치로 교체. View, Space, Labels, Pin을 팔레트를 따르는 기본 컨트롤 스트립으로 통합하고 중복된 상태 텍스트 제거.
+- [x] 카메라/프레임 동작을 유지하고 Grid, Axis, 숫자 Labels 표시를 서로 독립적으로 유지.
+- [ ] 네이티브 Windows 시각 인수 및 수동 재생 검토가 남아 있음. Phase C.1B 카메라 동작과 분리 뷰 재설계는 보류.
 
-## Phase C.1A Fix Pass: Workspace Placement and Space Center (2026-11-07)
+## Phase C.1A 수정 단계: 작업 공간 배치 및 Space 중심 (2026-11-07)
 
-- [x] Correct Physical reference planes to the global coordinate planes: XY at raw Z=0, XZ at raw Y=0, and YZ at raw X=0. Plane sizes remain 2 m × 2 m; the Physical volume center remains (0, 0, 1 m).
-- [x] Keep Physical axes on the raw coordinate axes through (0, 0, 0); Hand planes and equal-length axes remain centered on the selected-GT cube.
-- [x] On Space changes, move only the orbit center to the active workspace center while preserving distance/orientation and synchronizing Overlay/Split cameras. Frame and playback state remain unchanged.
-- [x] Make the primary control container transparent; retain its compact View, Space, Labels, Pin order and palette-aware individual controls.
-- [x] Focused and full automated validation pass (100 viewer/comparison tests; 281 total tests), with import, compileall, and dependency checks passing.
-- [ ] Native Windows review of Physical plane placement, orbit center, and transparent toolbar remains pending. Camera preset semantics remain deferred to C.1B.
+- [x] Physical 기준 평면을 전역 좌표 평면으로 수정: XY는 원시 Z=0, XZ는 원시 Y=0, YZ는 원시 X=0. 평면 크기는 2 m × 2 m로 유지하고 Physical 볼륨 중심은 (0, 0, 1 m)로 유지.
+- [x] Physical 축은 (0, 0, 0)을 지나는 원시 좌표축에 유지. Hand 평면과 같은 길이의 축은 선택한 GT 정육면체 중심에 유지.
+- [x] Space 변경 시 궤도 중심만 활성 작업 공간 중심으로 이동하고 거리/방향을 유지하며 Overlay/Split 카메라를 동기화. 프레임과 재생 상태는 변경하지 않음.
+- [x] 기본 컨트롤 컨테이너를 투명하게 변경. 간결한 View, Space, Labels, Pin 순서와 팔레트를 따르는 개별 컨트롤은 유지.
+- [x] 집중 테스트와 전체 자동 검증 통과(뷰어/비교 테스트 100개, 전체 테스트 281개). import, compileall, 의존성 검사 통과.
+- [ ] Physical 평면 배치, 궤도 중심, 투명 툴바에 대한 네이티브 Windows 검토가 남아 있음. 카메라 프리셋 의미는 C.1B로 보류.
 
-## Phase C Final Camera, Contrast, and GT Switching
+## Phase C 최종 카메라, 대비, GT 전환
 
-- [x] Store separate Physical/Hand camera poses and restore each pose across space changes in Overlay and Split; preserve the initial Physical pose and rebase retained Hand offsets when GT changes.
-- [x] Provide deterministic Front/Left/Right/Top orientation presets and reliable Focus GT, Space Overview, and current-frame Fit All recovery actions.
-- [x] Use a consistent light foreground for plain viewport chrome labels without adding an opaque primary-controls panel.
-- [x] Cache metrics by ordered Reference/Candidate result IDs; remove duplicate GT-change render/panel refreshes and run large uncached metric batches in a single background worker with stale-selection protection.
-- [x] Keep metric formulas, canonical result arrays, `.cfh` data, and frame/playback behavior unchanged.
-- [ ] Native Windows visual contrast, camera interaction, and playback acceptance remains pending; Phase D is not started.
+- [x] Physical/Hand 카메라 자세를 따로 저장하고 Overlay와 Split에서 Space 변경 시 각각 복원. 초기 Physical 자세를 유지하고 GT가 바뀌면 유지된 Hand 오프셋을 다시 기준화.
+- [x] 결정적인 Front/Left/Right/Top 방향 프리셋과 안정적인 Focus GT, Space Overview, 현재 프레임 Fit All 복구 동작 제공.
+- [x] 불투명한 기본 컨트롤 패널을 추가하지 않고 일반 뷰포트 크롬 라벨에 일관된 밝은 전경색 사용.
+- [x] 순서가 있는 Reference/Candidate 결과 ID 기준으로 지표를 캐시. 중복된 GT 변경 렌더/패널 갱신을 제거하고, 캐시되지 않은 대량 지표 배치는 오래된 선택을 보호하는 단일 백그라운드 작업자에서 실행.
+- [x] 지표 공식, 정규 결과 배열, `.cfh` 데이터, 프레임/재생 동작은 변경하지 않음.
+- [ ] 네이티브 Windows 시각 대비, 카메라 상호작용, 재생 인수가 남아 있음. Phase D는 시작되지 않음.
 
-## Phase D.1 Unified Panel Ordering Foundation
+## Phase D.1 통합 패널 순서 기반
 
-- [x] Stable Source Media, Overlay 3D, and configuration-ID result panel identities; Split and Overlay orders use existing widget instances.
-- [x] Shared result ordering across Overlay HUD, Split panels, and Results menu; Source Media Split position and Overlay left/right order are independent.
-- [x] Initial GT-first policy yields to explicit user ordering; later GT changes preserve the custom order.
-- [x] HUD drag insertion uses rendered HUD group geometry; Split panels and Overlay Source/3D can be reordered with compact handles.
-- [x] Preserve original GL/source widgets, result arrays, providers, frame/playback, camera, HUD, annotations, and saved data during reordering.
-- [x] Focused automated regression coverage added for ID/order behavior, mouse-driven HUD and Split drags, source placement, Overlay swapping, and frame/camera/provider/array preservation.
-- [ ] Native Windows D.1 visual and interaction review remains pending.
-- [ ] D.2 individual Detach/Reattach and D.3 detached synchronization/aspect-ratio work are deferred.
+- [x] 고정된 Source Media, Overlay 3D, 설정 ID 기반 결과 패널 식별자. Split과 Overlay 순서는 기존 위젯 인스턴스를 사용.
+- [x] Overlay HUD, Split 패널, Results 메뉴 간 공유 결과 순서. Source Media의 Split 위치와 Overlay 좌/우 순서는 독립적.
+- [x] 초기 GT 우선 정책은 사용자가 명시한 순서에 양보. 이후 GT가 바뀌어도 사용자 지정 순서를 유지.
+- [x] HUD 드래그 삽입은 렌더링된 HUD 그룹 지오메트리를 사용. Split 패널과 Overlay Source/3D는 간결한 핸들로 재정렬 가능.
+- [x] 재정렬 중에도 원본 GL/원본 위젯, 결과 배열, 제공자, 프레임/재생, 카메라, HUD, 주석, 저장 데이터를 유지.
+- [x] ID/순서 동작, 마우스 기반 HUD 및 Split 드래그, 원본 배치, Overlay 교체, 프레임/카메라/제공자/배열 보존에 대한 집중 자동 회귀 테스트 추가.
+- [ ] 네이티브 Windows D.1 시각 및 상호작용 검토가 남아 있음.
+- [ ] D.2 개별 Detach/Reattach와 D.3 분리 동기화/종횡비 작업은 보류.
 
-Phase C Final native Windows testing and acceptance were reported by the user as completed. This is user-reported acceptance, not a claim that Codex independently performed the native checks.
+Phase C Final의 네이티브 Windows 테스트와 인수는 사용자가 완료했다고 보고했습니다. 이는 사용자가 보고한 인수이며, Codex가 네이티브 점검을 독립적으로 수행했다는 주장이 아닙니다.
 
-### Phase D.1 Fix Pass: Panel Interaction and Adaptive Layout
+### Phase D.1 수정 단계: 패널 상호작용 및 적응형 레이아웃
 
-- [x] Removed top-level panel headers/drag buttons and the duplicate Split Source Media title while retaining stable source/GL widgets and HUD result handles.
-- [x] Added a compact accessible Overlay divider swap control; swaps retain splitter slot sizes and viewer state.
-- [x] Added Split Shift + left-drag handling at press, full-cell target detection, deterministic target-slot movement, palette-aware source/target feedback, and Escape/outside cancellation.
-- [x] Added HUD result insertion marker feedback using rendered group geometry; no reorder animation was introduced.
-- [x] Reflowed visible Split panels from current viewport geometry after visibility changes and debounced resize; hidden result identities/order are retained and stale stretches/minimum constraints are reset.
-- [ ] Native Windows D.1 Fix Pass review and user acceptance remain pending.
-- [ ] Phase E HUD snap/margin/badge polish and reorder animations, D.2, D.3, Phase F/G, and release packaging remain deferred.
+- [x] 최상위 패널 헤더/드래그 버튼과 중복된 Split Source Media 제목을 제거하되, 고정된 원본/GL 위젯과 HUD 결과 핸들은 유지.
+- [x] 접근 가능한 간결한 Overlay 구분선 교체 컨트롤 추가. 교체 시 splitter 슬롯 크기와 뷰어 상태를 유지.
+- [x] 누르는 시점의 Split Shift + 왼쪽 드래그 처리, 셀 전체 대상 감지, 결정적인 대상 슬롯 이동, 팔레트를 따르는 원본/대상 피드백, Escape/바깥 클릭 취소 추가.
+- [x] 렌더링된 그룹 지오메트리를 사용하는 HUD 결과 삽입 표시 피드백 추가. 재정렬 애니메이션은 도입하지 않음.
+- [x] 표시 변경 및 디바운스된 크기 조절 후 현재 뷰포트 지오메트리로 표시 중인 Split 패널을 다시 배치. 숨겨진 결과의 식별자/순서는 유지하고 오래된 stretch/최소 제약은 초기화.
+- [ ] 네이티브 Windows D.1 수정 단계 검토 및 사용자 인수가 남아 있음.
+- [ ] Phase E HUD 스냅/여백/배지 다듬기 및 재정렬 애니메이션, D.2, D.3, Phase F/G, 릴리스 패키징은 보류.
 
-### Phase D.1 Rendering Regression Fix & UI Stabilization (2026-11-07)
+### Phase D.1 렌더링 회귀 수정 및 UI 안정화 (2026-11-07)
 
-- [x] Fixed Split surface initialization order: each GL surface is inserted into its owning grid before it is shown; retained surfaces are not hidden/shown during reflow.
-- [x] Replaced the 30 px Overlay divider and text glyph with a 4 px splitter handle and a compact palette-aware Qt-painted swap icon.
-- [x] Ensure Detach All opens at a renderable initial size so detached OpenGL views receive valid geometry.
-- [x] Native Windows rendering reproduced before the fix and verified after it with saved `.cfh` results; native context/framebuffer and interaction details are recorded in `VALIDATION_CHECKLIST.md`.
-- [ ] Phase D.1 remains pending user visual/interaction acceptance. D.2/D.3, Phase E/F/G, and release packaging remain deferred.
+- [x] Split 표면 초기화 순서 수정: 각 GL 표면을 표시하기 전에 소유 격자에 삽입. 유지되는 표면은 재배치 중에 숨김/표시하지 않음.
+- [x] 30 px Overlay 구분선과 텍스트 글리프를 4 px splitter 핸들과 팔레트를 따르며 Qt로 그리는 간결한 교체 아이콘으로 교체.
+- [x] Detach All이 렌더링 가능한 초기 크기로 열리도록 하여 분리된 OpenGL 뷰가 유효한 지오메트리를 받도록 보장.
+- [x] 수정 전에 네이티브 Windows에서 렌더링 문제를 재현하고 수정 후 저장된 `.cfh` 결과로 검증. 네이티브 컨텍스트/프레임버퍼와 상호작용 상세는 `VALIDATION_CHECKLIST.md`에 기록.
+- [ ] Phase D.1은 사용자의 시각/상호작용 인수를 기다리는 중. D.2/D.3, Phase E/F/G, 릴리스 패키징은 보류.
 
-### Phase D.1 Final Fix: Adaptive Grid & Overlay Divider UX (2026-11-07)
+### Phase D.1 최종 수정: 적응형 격자 및 Overlay 구분선 UX (2026-11-07)
 
-- [x] Replaced the floor-based square-root grid heuristic with candidate column enumeration scored by minimum-size overflow, viewport-cell aspect balance, unused final-row positions, and row count; no panel-count-specific production branches.
-- [x] Normal 1280×720 Viewer geometry places 5/4/3/2/1 visible panels in 3×2, 2×2, 2×2, 2×1, and 1×1 row-major layouts. Five panels fit without scrollbars while preserving 340×260 minimum cells.
-- [x] Larger result counts, narrow/wide resize, hide/restore, and reordering a hidden result preserve canonical order and existing widget identities.
-- [x] Replaced the floating swap button with a neutral palette-aware three-dot QSplitterHandle grip; left drag resizes and right-click opens a `Swap` menu. Repeated swaps retain slot proportions and viewer state.
-- [x] Finalized grip rendering: exactly three 3-logical-pixel dots with 5-logical-pixel center spacing, explicit Window/WindowText palette painting, and no inherited native handle decoration.
-- [x] Kept GL surfaces in their existing owning layouts and reused GL widgets. Native Windows saved-result check confirmed the five-panel 3×2 layout and valid rendering without GL errors/draw warnings.
-- [ ] Phase D.1 final user review remains pending. D.2 independent per-panel windows, D.3 detached synchronization/aspect ratio, Phase E polish/animations, Phase F/G, and release packaging remain deferred.
+- [x] 바닥 함수 기반 제곱근 격자 휴리스틱을 후보 열 수 열거 방식으로 교체. 최소 크기 초과, 뷰포트 셀 종횡비 균형, 마지막 행의 빈 위치, 행 수로 점수를 매기며 패널 개수별 프로덕션 분기는 없음.
+- [x] 일반적인 1280×720 Viewer 지오메트리에서 표시 패널 5/4/3/2/1개를 각각 3×2, 2×2, 2×2, 2×1, 1×1 행 우선 레이아웃으로 배치. 패널 5개는 340×260 최소 셀을 유지하면서 스크롤바 없이 맞음.
+- [x] 더 많은 결과 수, 좁음/넓음 크기 조절, 숨김/복원, 숨겨진 결과의 재정렬에서도 정규 순서와 기존 위젯 ID를 유지.
+- [x] 떠 있는 교체 버튼을 중립적이고 팔레트를 따르는 점 세 개 QSplitterHandle 그립으로 교체. 왼쪽 드래그는 크기 조절, 오른쪽 클릭은 `Swap` 메뉴를 엶. 반복 교체 시에도 슬롯 비율과 뷰어 상태를 유지.
+- [x] 그립 렌더링 확정: 정확히 3 논리 픽셀 점 세 개, 5 논리 픽셀 중심 간격, 명시적 Window/WindowText 팔레트 그리기, 상속된 네이티브 핸들 장식 없음.
+- [x] GL 표면은 기존 소유 레이아웃에 유지하고 GL 위젯을 재사용. 네이티브 Windows에서 저장 결과를 확인하여 5패널 3×2 레이아웃과 GL 오류/그리기 경고 없는 유효한 렌더링을 확인.
+- [ ] Phase D.1 최종 사용자 검토가 남아 있음. D.2 독립 패널별 창, D.3 분리 동기화/종횡비, Phase E 다듬기/애니메이션, Phase F/G, 릴리스 패키징은 보류.
 
-### Phase D.1 Stabilization: GT Camera Focus and Playback During Resize (2026-11-09)
+### Phase D.1 Stabilization: 재생 중 크기 조절 시 GT 카메라 포커스 및 재생 (2026-11-09)
 
-- [x] Historical D.1 Stabilization policy assigned the same GT framing center/distance to both Space poses. **Superseded by Phase D.1 Camera Center Fix** below: Physical uses the robust GT framing; Hand uses its rendered workspace axis intersection and workspace-derived distance.
-- [x] Keep Physical planes/axes fixed; update selected-GT Hand bounds and synchronize Overlay, Split, and existing detached views. Remove delayed Hand camera rebase state.
-- [x] Preserve frame, playback, panel order, metric/color behavior, and canonical result arrays during GT refocus; invalid geometry uses the existing finite fallback.
-- [x] Reuse the owned Source Media `QImage` for unchanged source frames; convert/copy only when the decoded source frame changes.
-- [x] Native Windows Qt matched 2-second playback/resize harness: Source Media paint average/max changed from 2.614/3.216 ms to 1.600/1.821 ms; Source/3D ended synchronized at frame 59 in both variants. Detailed resize/event-loop measurements are in `VALIDATION_CHECKLIST.md`.
-- [ ] User visual and continuous-playback acceptance remains pending. D.2/D.3, Phase E/F/G, and release packaging remain deferred.
+- [x] 과거 D.1 Stabilization 정책은 두 Space 자세에 같은 GT 프레이밍 중심/거리를 지정했음. 아래 **Phase D.1 Camera Center Fix로 대체됨**: Physical은 견고한 GT 프레이밍을, Hand는 렌더링된 작업 공간 축 교차점과 작업 공간에서 유도한 거리를 사용.
+- [x] Physical 평면/축은 고정 유지. 선택한 GT의 Hand 범위를 갱신하고 Overlay, Split, 기존 분리 뷰를 동기화. 지연된 Hand 카메라 재기준화 상태를 제거.
+- [x] GT 재포커스 동안 프레임, 재생, 패널 순서, 지표/색상 동작, 정규 결과 배열을 유지. 잘못된 지오메트리는 기존 유한 대체 경로를 사용.
+- [x] 원본 프레임이 바뀌지 않은 동안에는 소유한 Source Media `QImage`를 재사용. 디코딩된 원본 프레임이 바뀔 때만 변환/복사.
+- [x] 네이티브 Windows Qt에서 2초 재생/크기 조절 하네스를 동일 조건으로 측정: Source Media paint 평균/최대가 2.614/3.216 ms에서 1.600/1.821 ms로 변경. 두 경우 모두 Source/3D가 프레임 59에서 동기화된 채 종료. 크기 조절/이벤트 루프 상세 측정은 `VALIDATION_CHECKLIST.md`에 기록.
+- [ ] 사용자의 시각 및 연속 재생 인수가 남아 있음. D.2/D.3, Phase E/F/G, 릴리스 패키징은 보류.
 
 ### Phase D.1 Camera Center Fix (2026-11-09)
 
-- [x] Define per-Space GT framing: Physical camera center/distance use robust whole-video GT framing; Hand uses the final workspace's rendered axis intersection and a distance fitted to its display-space corners, FOV, and active viewport aspect.
-- [x] Derive the axis intersection from the same `WorkspaceGeometry` used by `_configure_workspace`, including Physical fallback geometry; preserve raw result and fixed Physical workspace values.
-- [x] Apply the policy on GT changes and first entry to Hand, while preserving each Space's independent orientation and restoring manual poses on later Space switches without a GT change.
-- [x] Keep explicit Focus GT, Space Overview, and Fit All behaviors distinct; no playback, decoding, splitter, or inference behavior changed.
-- [ ] Native OpenGL and saved-result checks are recorded in `VALIDATION_CHECKLIST.md`; user visual confirmation remains pending.
+- [x] Space별 GT 프레이밍 정의: Physical 카메라 중심/거리는 견고한 전체 비디오 GT 프레이밍을 사용. Hand는 최종 작업 공간의 렌더링된 축 교차점과, 해당 작업 공간의 표시 공간 모서리, FOV, 활성 뷰포트 종횡비에 맞춘 거리를 사용.
+- [x] `_configure_workspace`가 사용하는 것과 같은 `WorkspaceGeometry`에서 축 교차점을 유도(Physical 대체 지오메트리 포함). 원시 결과와 고정된 Physical 작업 공간 값은 유지.
+- [x] GT 변경 시와 Hand 최초 진입 시 정책을 적용하되, 각 Space의 독립적인 방향을 유지하고 GT 변경 없이 Space를 다시 전환할 때는 수동 자세를 복원.
+- [x] 명시적인 Focus GT, Space Overview, Fit All 동작을 구분해 유지. 재생, 디코딩, splitter, 추론 동작은 변경하지 않음.
+- [ ] 네이티브 OpenGL 및 저장 결과 점검은 `VALIDATION_CHECKLIST.md`에 기록됨. 사용자의 시각 확인이 남아 있음.
 
-### Phase D.1 Playback Resize and HUD Insertion Marker Fix (2026-11-09)
+### Phase D.1 재생 중 크기 조절 및 HUD 삽입 표시 수정 (2026-11-09)
 
-- [x] Coalesce live Overlay splitter drag updates to 30 Hz only during playback, and apply the final pointer location on release; paused resize remains live at full event frequency.
-- [x] Use actual body-local result-group bounds for HUD insertion slots and marker placement, with body clipping and content inset.
-- [x] Add regressions for playback resize cadence/release position and HUD insertion across variable-height groups, HUD sizes, hidden results, reorder directions, and refresh/cancel behavior.
-- [x] Cold-cache investigation completed: the earlier apparent stall was not reproduced under the normal native Qt event loop and was traced to starvation in the Python-side polling harness. A deterministic delayed-initial-frame/latest-seek test verifies eventual Source/3D presentation; no production fix was justified. See `VALIDATION_CHECKLIST.md` for native conditions and remaining user review.
+- [x] 재생 중에만 Overlay splitter 실시간 드래그 갱신을 30 Hz로 합치고 놓을 때 최종 포인터 위치를 적용. 일시정지 중 크기 조절은 전체 이벤트 빈도로 실시간 유지.
+- [x] HUD 삽입 슬롯과 표시 위치에 본문 기준의 실제 결과 그룹 경계를 사용하고, 본문 클리핑과 내용 안쪽 여백을 적용.
+- [x] 재생 중 크기 조절 주기/놓는 위치, 그리고 높이가 다른 그룹, HUD 크기, 숨겨진 결과, 재정렬 방향, 새로고침/취소 전반의 HUD 삽입에 대한 회귀 테스트 추가.
+- [x] 콜드 캐시 조사 완료: 앞서 보였던 정지 현상은 일반적인 네이티브 Windows Qt 이벤트 루프에서는 재현되지 않았고, Python 쪽 폴링 하네스의 기아 상태로 확인됨. 결정적인 초기 프레임 지연/최신 탐색 테스트로 Source/3D가 결국 표시됨을 검증하며, 프로덕션 수정은 정당화되지 않음. 네이티브 조건과 남은 사용자 검토는 `VALIDATION_CHECKLIST.md` 참조.
 
-### Phase D.1 HUD Layout Stability Fix (2026-11-09)
+### Phase D.1 HUD 레이아웃 안정성 수정 (2026-11-09)
 
-- [x] Reproduce the post-reorder sizing transition with a Qt mouse press/move/release regression and capture card, per-result group, badge, font, wrapping, spacing, and position state through paint events and idle without a follow-up pointer move.
-- [x] Order-only refresh reorders the existing Overlay group widgets in place, preserving their fitted presentation state; it avoids an unnecessary HUD position/refit. GT/content changes retain the regular refresh path.
-- [x] Keep annotation refresh and HUD stacking, result order synchronization, insertion marker behavior, playback state, and split panel refresh behavior.
-- [x] Verify explicit HUD size, confidence display, viewport resize, four corner anchors, first/middle/last GT, and playing/paused reorder cases. Native visual user acceptance remains pending.
+- [x] Qt 마우스 press/move/release 회귀 테스트로 재정렬 후 크기 전환을 재현하고, 이후 포인터 이동 없이 paint 이벤트와 유휴 상태를 거치는 동안 카드, 결과별 그룹, 배지, 글꼴, 줄바꿈, 간격, 위치 상태를 캡처.
+- [x] 순서만 바뀐 갱신은 기존 Overlay 그룹 위젯을 제자리에서 재정렬하여 맞춰진 표시 상태를 유지하고, 불필요한 HUD 위치 지정/재맞춤을 피함. GT/내용 변경은 기존 갱신 경로를 유지.
+- [x] 주석 갱신과 HUD 쌓임, 결과 순서 동기화, 삽입 표시 동작, 재생 상태, Split 패널 갱신 동작을 유지.
+- [x] 명시적 HUD 크기, 신뢰도 표시, 뷰포트 크기 조절, 네 모서리 고정, 첫/중간/마지막 GT, 재생 중/일시정지 중 재정렬 경우를 검증. 네이티브 Windows 사용자 시각 인수가 남아 있음.
 
 
-### Phase D.2 Independent Detach, Reattach & Composable Multi-Window Workspace (2026-11-09)
+### Phase D.2 독립 Detach, Reattach 및 조합 가능한 다중 창 작업 공간 (2026-11-09)
 
-- [x] Added stable logical workspace groups with unique Source/result panel membership, detach/extract/merge/reorder/reattach operations, and invariant tests.
-- [x] Implemented individual Split and Overlay HUD detach gestures, Source detach affordance, group drag/drop composition feedback, and Escape cancellation.
-- [x] Detach All creates independent Source and visible-result windows; visibility remains separate from ownership. Results form one 3D overlay; Source plus results form a resizable split composition.
-- [x] Shared chrome, playback clock, selected GT, Space, playback frame, and media provider remain singular. Detached X reattaches its group; Reattach All restores the main Viewer; app shutdown disposes the workspace.
-- [x] Added Link Cameras control and retained unlinked camera poses through detach, merge in either direction (including onto Source), extraction, reattach, and GT-authoritative relinking.
-- [x] Enabled Qt shared OpenGL contexts before QApplication creation and in the test fixture for valid GL resources across native top-level windows.
-- [ ] Real Windows user interaction/visual acceptance remains required. D.3, E, F/G, and release packaging remain deferred.
+- [x] 고유한 Source/결과 패널 소속, detach/extract/merge/reorder/reattach 동작, 불변 조건 테스트를 갖춘 안정적인 논리 작업 공간 그룹 추가.
+- [x] 개별 Split 및 Overlay HUD detach 제스처, Source detach 어포던스, 그룹 드래그/드롭 조합 피드백, Escape 취소 구현.
+- [x] Detach All은 독립적인 Source 창과 표시 중인 결과 창을 생성. 표시 여부는 소유권과 별개로 유지. 결과들은 하나의 3D 오버레이를, Source와 결과는 크기 조절 가능한 split 조합을 구성.
+- [x] 공유 크롬, 재생 시계, 선택한 GT, Space, 재생 프레임, 미디어 제공자는 하나로 유지. 분리된 창의 X는 해당 그룹을 다시 붙이고, Reattach All은 메인 Viewer를 복원하며, 앱 종료 시 작업 공간을 정리.
+- [x] Link Cameras 컨트롤을 추가하고, 연동되지 않은 카메라 자세를 detach, 양방향 merge(Source 위로의 merge 포함), extraction, reattach, GT 기준 재연동 전반에서 유지.
+- [x] 네이티브 최상위 창 간 유효한 GL 리소스를 위해 QApplication 생성 전과 테스트 픽스처에서 Qt 공유 OpenGL 컨텍스트를 활성화.
+- [ ] 실제 Windows 사용자 상호작용/시각 인수가 여전히 필요함. D.3, E, F/G, 릴리스 패키징은 보류.

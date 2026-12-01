@@ -1,153 +1,153 @@
 # CalibFreeHands
 
-CalibFreeHands is a Windows-oriented research desktop prototype for estimating and inspecting camera-space hand reconstruction results. The PySide6 application processes queued media with the configured calibration and reconstruction backends; model inference is not silently faked.
+CalibFreeHands는 카메라 공간에서의 손 복원 결과를 추정하고 살펴보기 위한, Windows 중심의 연구용 데스크톱 프로토타입입니다. PySide6 애플리케이션이 대기열에 넣은 미디어를 설정된 캘리브레이션 및 복원 백엔드로 처리하며, 모델 추론을 몰래 가짜로 대체하지 않습니다.
 
-Milestone C-1 Fix Pass has been manually approved in the Windows GUI.
+Milestone C-1 Fix Pass는 Windows GUI에서 수동으로 승인되었습니다.
 
-## Setup
+## 설치
 
-Use a Python 3.10+ project-local environment and install the optional GUI/test dependencies:
+Python 3.10+ 프로젝트 로컬 환경을 사용하고, 선택 사항인 GUI/테스트 의존성을 설치합니다.
 
 ```powershell
 python -m pip install -e ".[gui,test]"
 ```
 
-For an isolated Windows setup:
+격리된 Windows 환경을 만들려면 다음과 같이 합니다.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[gui,test]"
 ```
 
-For project-local FFmpeg, install the optional media extra instead of relying on a system FFmpeg installation:
+시스템에 설치된 FFmpeg에 의존하지 않고 프로젝트 로컬 FFmpeg를 쓰려면, 대신 선택 사항인 media extra를 설치합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[gui,test,media]"
 ```
 
-Run:
+실행:
 
 ```powershell
 .\scripts\run_windows.ps1
 ```
 
-Click **Open...** to open the Windows Common Item Dialog. Select supported files or choose **Select Current Folder** to add supported media directly inside the current folder; folder discovery is non-recursive. The dialog starts in the last input location. If the native dialog cannot be initialized, the app shows a warning before opening its Qt fallback picker. Queue items can be removed or cleared without deleting source files, and **Start Processing** runs the queue sequentially. A single successful media item opens its result viewer automatically; a multi-item batch does not open viewers automatically.
+**열기...**(Open...)를 누르면 Windows 공용 항목 대화상자(Common Item Dialog)가 열립니다. 지원되는 파일을 선택하거나 **현재 폴더 선택**(Select Current Folder)을 고르면 현재 폴더 바로 아래의 지원 미디어가 추가되며, 폴더 탐색은 하위 폴더까지 들어가지 않습니다. 대화상자는 마지막으로 사용한 입력 위치에서 시작합니다. 기본 대화상자를 초기화할 수 없으면 앱이 경고를 보여 준 뒤 Qt 대체 선택창을 엽니다. 대기열 항목은 원본 파일을 삭제하지 않고 제거하거나 비울 수 있고, **처리 시작**은 대기열을 순서대로 처리합니다. 미디어 항목 하나가 성공하면 결과 뷰어가 자동으로 열리고, 여러 항목을 한 번에 처리한 경우에는 뷰어가 자동으로 열리지 않습니다.
 
-The effective output folder is shown in the main window, defaults to `Documents/CalibFreeHands`, and can be changed with **Browse...**. The selected folder persists between launches. Successful configurations are saved as one `.cfh` result bundle per source/model pair. Each bundle contains `result.npz` and `metadata.json`; source media is referenced by path and SHA256, never embedded. Intermediate session, calibration, raw-pose and preview files stay in a temporary working directory and are removed after processing.
+실제 출력 폴더는 메인 창에 표시되며, 기본값은 `Documents/CalibFreeHands`이고 **찾아보기...**로 바꿀 수 있습니다. 선택한 폴더는 실행 사이에 유지됩니다. 성공한 구성은 원본/모델 쌍마다 `.cfh` 결과 번들 하나로 저장됩니다. 각 번들에는 `result.npz`와 `metadata.json`이 들어 있으며, 원본 영상은 경로와 SHA256으로만 참조하고 번들에 포함하지 않습니다. 중간 산출물인 세션, 캘리브레이션, raw-pose, 미리보기 파일은 임시 작업 폴더에 두었다가 처리가 끝나면 삭제합니다.
 
-Use **View Results...** to open one or more `.cfh` files. A single file opens the result viewer; multiple files open the Overlay/Split comparison viewer only when their source SHA256 values match. Historical canonical `results.npz` and `session.json` loading APIs remain available for development, while raw-pose NPZ files are rejected with a readable message. Automatic preview generation is disabled; the audio preference remains stored for future explicit preview export.
+**결과 보기...**로 `.cfh` 파일을 하나 이상 엽니다. 파일 하나는 결과 뷰어로 열리고, 여러 파일은 원본 SHA256 값이 서로 같을 때만 Overlay/Split 비교 뷰어(겹치기/나눠 보기)로 열립니다. 과거의 정식 `results.npz`와 `session.json` 로딩 API는 개발용으로 계속 사용할 수 있으며, raw-pose NPZ 파일은 읽기 쉬운 메시지와 함께 거부됩니다. 미리보기 자동 생성은 꺼져 있고, 오디오 설정은 나중에 명시적으로 미리보기를 내보낼 때를 위해 저장만 해 둡니다.
 
-FFmpeg is required for video decoding. Provide it either through a Windows system installation with `ffmpeg` on `PATH`, or through the optional project-local `imageio-ffmpeg` runtime. `ffprobe` is recommended, but is not required for decoding: when available, the app uses source frame timestamps; when unavailable, decoding continues with sequential timestamps calculated as `frame_index / frame_rate` when a frame rate is known. Without `ffprobe`, timestamps for variable-frame-rate (VFR) media may be less accurate.
+영상 디코딩에는 FFmpeg가 필요합니다. `PATH`에 `ffmpeg`가 잡힌 Windows 시스템 설치본이나, 선택 사항인 프로젝트 로컬 `imageio-ffmpeg` 런타임 중 하나로 제공하면 됩니다. `ffprobe`는 권장하지만 디코딩에 필수는 아닙니다. 있으면 앱이 원본 프레임 타임스탬프를 사용하고, 없으면 프레임 레이트를 알 때 `frame_index / frame_rate`로 계산한 순차 타임스탬프로 디코딩을 이어 갑니다. `ffprobe`가 없으면 가변 프레임 레이트(VFR) 미디어의 타임스탬프가 덜 정확할 수 있습니다.
 
-## Capture, HandCalib and processing in one program
+## 촬영, HandCalib, 처리를 한 프로그램에서
 
-The window has two pages (same design as the phone app: dark surfaces, green = start/ok, red = recording/stop; the Theme switch keeps Light and System):
+창에는 두 페이지가 있습니다(폰 앱과 같은 디자인: 어두운 배경, 초록 = 시작/정상, 빨강 = 녹화 중/중지이며, 테마 스위치에는 라이트와 시스템도 유지됩니다).
 
-- **Capture**: live camera picture of the phone (streamed over SRT to a MediaMTX receiver that the page starts and stops itself), the phone QR code (opens by itself; the app scans it and streams) or of the PC's own camera (see below), the calibration videos and the work video. Right of the controls is the **record** (RECORDINGS): the saved takes laid out like a Windows Explorer window in the details view: columns Name, Date modified, Type, Size; a work is a folder ("File folder") and its videos (`checkerboard.mp4`, `calibration.mp4`, `work_01.mp4`, ...) are the files under it, sizes in KB. Click a header to sort (newest first to begin with); double-click a video to play it or a folder to open it; the right button offers the same. Kept in `captures/history.json`.
-  - **Calibration method** (tick one or both, saved): **Checkerboard calibration** and **Hand calibration**. Whatever is ticked, AnyCalib and GeoCalib are computed as well, to compare.
-    1. **Checkerboard video**: the 8x8 checkerboard (7x7 inner corners; **Show the checkerboard** opens the board page of `HandCalib/benchmark` to put it on a screen) is shown to the camera and tilted slowly for 20 seconds. The page searches the board in the live picture (`cv2.findChessboardCornersSB`, the same call the calibration uses) and says when it is found. `HandCalib/benchmark/calibrator.py` in checkerboard mode then estimates the focal length from the video (every third picture): a real checkerboard calibration, checked in the tests against a synthetic camera of known focal length (3 % tolerance).
-    2. **Hand video** (plate spinning, see "The hand guide" below). `calibrator.py` in hand mode returns the focal length in pixels (the numbers the benchmark scores). A failure (hand or board found in too few pictures, ...) is explained and the take can be recorded again.
-    3. **AnyCalib and GeoCalib** look at 8 evenly spaced pictures of the hand video (the same video HandCalib uses; when the hand is not ticked: of the work video) and the median of their focal lengths is carried along. They run in this process, on the GPU when there is one, else on the CPU. A failure of one of them does not stop the others.
-    While they are estimated, a **loading bar with the percentage is drawn on the live picture** (under the big instruction, with what is running), and a row per video (CHECKERBOARD VIDEO, HAND VIDEO, WORK VIDEO) shows the focal length found. AnyCalib and GeoCalib have no row: their focal lengths appear on the Process page next to the others (a failure of one is said in the message).
-  - **Work video**: recorded after the calibration. Stopping it queues the video on the Process page with **one Manual Focal row per focal length** (Hand calibration, Checkerboard, AnyCalib, GeoCalib) and starts processing; the result viewer shows the results side by side. "Process automatically" can be switched off.
-  - **Work name** (optional): the text becomes the folder name `<output folder>/captures/<name>/`; empty means the date and time of the session's first take. A name typed after the calibration videos were shot renames their folder when the work video starts (unless that name is taken already). The takes are `checkerboard.mp4`, `calibration.mp4` (the hand video) and `work_01.mp4`, `work_02.mp4`, ... (H.264 video only, about 1 MB per second). The focal lengths are reused for further work videos of the session until **Recalibrate**, which also starts a new session folder.
-  - While a take runs, the phone's exposure and focus are locked and released again. The phone app shows no clock; the take's time is on the PC.
-- **Process**: queue, models and results, as before; a progress bar with the percentage of the whole run (the pose reconstruction is the long stage) next to the status line.
+- **촬영(Capture)**: 폰의 라이브 카메라 화면(SRT로 MediaMTX 수신기에 스트리밍하며, 수신기는 이 페이지가 직접 시작하고 멈춥니다), 폰 QR 코드(저절로 열리며, 앱이 이를 스캔해 스트리밍함) 또는 PC 자체 카메라(아래 참고), 보정 영상과 작업 영상을 다룹니다. 컨트롤 오른쪽에는 **촬영 기록**(RECORDINGS)이 있습니다. 저장된 테이크를 Windows 탐색기의 자세히 보기처럼 늘어놓은 것으로, 열은 이름, 수정한 날짜, 유형, 크기이며, 작업 하나는 폴더("파일 폴더")이고 그 아래의 영상(`checkerboard.mp4`, `calibration.mp4`, `work_01.mp4`, ...)이 파일입니다. 크기는 KB 단위입니다. 헤더를 클릭하면 정렬되고(처음에는 최신순), 영상을 더블클릭하면 재생되고 폴더를 더블클릭하면 열리며, 오른쪽 버튼 메뉴도 같은 동작을 제공합니다. 기록은 `captures/history.json`에 보관됩니다.
+  - **보정 방법**(CALIBRATION METHOD; 하나 또는 둘 다 체크, 저장됨): **체커보드로 보정**과 **손으로 보정**. 무엇을 체크하든 비교를 위해 AnyCalib와 GeoCalib도 함께 계산합니다.
+    1. **체커보드 영상**: 8x8 체커보드(안쪽 모서리 7x7. **체커보드 보여주기**를 누르면 `HandCalib/benchmark`의 보드 페이지가 열려 화면에 띄울 수 있음)를 카메라에 보여 주고 20초 동안 천천히 기울입니다. 페이지는 라이브 화면에서 보드를 찾고(캘리브레이션과 같은 호출인 `cv2.findChessboardCornersSB`), 찾았을 때 알려 줍니다. 그다음 체커보드 모드의 `HandCalib/benchmark/calibrator.py`가 영상에서 초점 거리를 추정합니다(세 장마다 한 장 사용). 실제 체커보드 캘리브레이션이며, 초점 거리를 아는 합성 카메라와 비교하는 테스트로 검증되어 있습니다(허용 오차 3 %).
+    2. **손 영상**(접시 돌리기, 아래 "손 가이드" 참고). 손 모드의 `calibrator.py`가 초점 거리를 픽셀 단위로 반환합니다(벤치마크가 채점하는 값). 실패한 경우(손이나 보드가 너무 적은 장면에서만 찾힘 등)에는 이유를 설명하고 그 테이크를 다시 촬영할 수 있습니다.
+    3. **AnyCalib와 GeoCalib**은 손 영상(HandCalib이 쓰는 것과 같은 영상. 손이 체크되지 않았으면 작업 영상)에서 균등 간격으로 뽑은 8장을 보고, 두 모델의 초점 거리 중앙값을 이어서 사용합니다. 둘은 이 프로세스 안에서, GPU가 있으면 GPU로, 없으면 CPU로 실행됩니다. 한쪽이 실패해도 다른 쪽은 멈추지 않습니다.
+    추정하는 동안 **퍼센트가 표시되는 로딩 바가 라이브 화면 위에** 그려지고(큰 안내 문구 아래에, 실행 중인 항목과 함께), 영상별 행(체커보드 영상, 손 영상, 작업 영상)에 찾은 초점 거리가 표시됩니다. AnyCalib와 GeoCalib에는 행이 없습니다. 이 둘의 초점 거리는 처리 페이지에서 다른 값들 옆에 나타납니다(한쪽이 실패하면 메시지에 표시됨).
+  - **작업 영상**: 보정 뒤에 촬영합니다. 이를 중지하면 영상이 처리 페이지 대기열에 **초점 거리마다 Manual Focal 행 하나**(손 보정, 체커보드, AnyCalib, GeoCalib)와 함께 들어가고 처리가 시작되며, 결과 뷰어에는 결과가 나란히 표시됩니다. "작업 영상을 찍은 뒤 자동으로 처리"는 끌 수 있습니다.
+  - **작업 이름**(선택): 입력한 텍스트가 폴더 이름 `<output folder>/captures/<name>/`이 되며, 비우면 세션의 첫 테이크의 날짜와 시간이 쓰입니다. 보정 영상을 찍은 뒤에 입력한 이름은 작업 영상을 시작할 때 보정 영상의 폴더 이름을 바꿉니다(그 이름이 이미 쓰이고 있지 않은 경우). 테이크는 `checkerboard.mp4`, `calibration.mp4`(손 영상), `work_01.mp4`, `work_02.mp4`, ...이며(H.264 영상만, 초당 약 1 MB), **다시 보정**을 누를 때까지 세션의 이후 작업 영상들이 같은 초점 거리를 재사용합니다. **다시 보정**은 새 세션 폴더도 시작합니다.
+  - 테이크가 진행되는 동안 폰의 노출과 초점이 고정되었다가 다시 풀립니다. 폰 앱에는 시계가 표시되지 않으며, 테이크 시간은 PC에 표시됩니다.
+- **처리(Process)**: 이전과 같이 대기열, 모델, 결과를 다룹니다. 상태 줄 옆에 전체 실행의 퍼센트를 나타내는 진행 바가 있습니다(자세 복원이 가장 긴 단계).
 
-### The hand guide (MediaPipe)
+### 손 가이드 (MediaPipe)
 
-The hand video is shot with the "plate spinning" motion of `data/TalkFile_handcalib_guide.html`: the right hand, palm to the camera, fingers up, tilted by 30 degrees while the side that comes towards the camera goes round: top, right, bottom, left. The page does not play a film; it shows the guide hand (a silhouette without joint keypoints, same hand model as the HTML) over the live picture and **checks the live hand with MediaPipe Hands** (CPU, about 5 ms a picture, so no GPU is needed on the shooting PC):
+손 영상은 `data/TalkFile_handcalib_guide.html`의 "접시 돌리기" 동작으로 촬영합니다. 오른손을 손바닥이 카메라를 향하고 손가락이 위로 가게 둔 채 30도 기울이고, 카메라 쪽으로 오는 면을 위, 오른쪽, 아래, 왼쪽 순서로 돌립니다. 페이지는 영상을 재생하지 않고, 라이브 화면 위에 안내 손(관절 키포인트 없는 실루엣이며, HTML과 같은 손 모델)을 보여 주고 **MediaPipe Hands로 실제 손을 확인합니다**(CPU에서 한 장당 약 5 ms라 촬영 PC에 GPU가 필요 없음).
 
-1. **Wait / hold**: the hand has to look like the guide's first picture: about 55 % of the picture height from wrist to middle fingertip (44-66 %, never below a third of the short side), in the middle, palm to the camera. The big text says what to change (closer, further, to the middle, turn the palm, "That is your left hand: use the right hand", "That is the back of the hand: show the palm"). Right or left hand comes from MediaPipe's handedness label (voted over the last pictures), palm or back from the side of the cross product of the landmarks: the back of a left hand has the outline of a right palm, so the shape alone cannot tell them apart. When it fits and keeps still, a **countdown of 3 seconds** is drawn on the picture (ring and number); it restarts when the hand leaves or moves. Then **the recording starts by itself**. (The button starts it at once and the steps begin immediately.)
-2. **Four steps**, one per direction: the guide hand glides to the tilt of the step and then swings back and forth to that side (no direction is written: the movement, the brighter near side and the dashed outline of the flat hand show it); the program checks that the live hand leans towards that side (at least 14 degrees, within 45 degrees of the direction) for 0.6 s, a step lasts at least 4 s, then the next direction is shown. The recording itself **starts with 2 seconds of keeping the hand still** (the guide hand does not move either, a ring counts the seconds), so a clip is at least 2 + 4 x 4 = 18 s. Four round markers at the left of the picture show done / current / to do and how long the right tilt has been kept.
-3. After the fourth step **the recording stops by itself** and the estimates start.
+1. **대기 / 유지**: 손이 안내 손의 첫 장면과 같아 보여야 합니다. 손목에서 중지 끝까지가 화면 높이의 약 55 %(44-66 %, 짧은 변의 3분의 1 아래로는 내려가지 않음)이고, 가운데에 있으며, 손바닥이 카메라를 향해야 합니다. 큰 글자가 무엇을 고쳐야 하는지 알려 줍니다(더 가까이, 더 멀리, 가운데로, 손바닥 돌리기, "왼손입니다. 오른손을 사용하세요", "손등이 보입니다. 손바닥을 보여주세요"). 오른손/왼손은 MediaPipe의 handedness 라벨(최근 장면들에 대한 투표)로, 손바닥/손등은 랜드마크 외적(cross product)의 방향으로 판정합니다. 왼손의 손등은 오른손 손바닥과 윤곽이 같아서 모양만으로는 구분할 수 없기 때문입니다. 손이 맞고 가만히 있으면 화면에 **3초 카운트다운**(링과 숫자)이 그려지고, 손이 벗어나거나 움직이면 다시 시작합니다. 그다음 **녹화가 저절로 시작됩니다**. (버튼을 누르면 즉시 시작되며 단계도 바로 시작됩니다.)
+2. **네 단계**, 방향마다 하나씩: 안내 손이 그 단계의 기울기까지 미끄러지듯 움직인 뒤 그쪽으로 앞뒤로 흔들립니다(방향을 글로 쓰지 않음: 움직임, 더 밝게 보이는 가까운 쪽, 평평한 손의 점선 윤곽이 방향을 알려 줌). 프로그램은 실제 손이 그쪽으로 기울어졌는지(최소 14도, 그 방향에서 45도 이내)를 0.6초 동안 확인하며, 한 단계는 최소 4초 동안 이어진 뒤 다음 방향이 표시됩니다. 녹화 자체는 **손을 2초 동안 가만히 두는 것으로 시작하므로**(안내 손도 움직이지 않으며, 링이 초를 셈) 영상 하나는 최소 2 + 4 x 4 = 18초입니다. 화면 왼쪽의 둥근 마커 네 개가 완료 / 현재 / 남음과 올바른 기울기를 얼마나 유지했는지를 보여 줍니다.
+3. 네 번째 단계 뒤에 **녹화가 저절로 멈추고** 추정이 시작됩니다.
 
-The tilt is measured from the hand's own still pose (the mean palm normal of the hold), because no hand is exactly flat. It comes from MediaPipe's picture landmarks, not its world landmarks: on the recorded videos in `data/` the world landmarks lean to the same side for a tilt to the left and to the right, so "right" never appeared; the picture landmarks gave all four directions in 25-40 % of the tilted pictures of the plate-spinning videos (nod: top/bottom, twinkle: left/right). The instruction is a large bold text on a dark band at the top of the picture (amber while something has to be done, green when the hand is right, red when the hand is lost). Without MediaPipe (`pip install mediapipe==0.10.21 --no-deps`, see Environments) the guide is off, the page says so, and recording by hand works as before; **Hand guide** in the controls switches it off too.
+기울기는 손 자신의 정지 자세(유지 구간의 평균 손바닥 법선)를 기준으로 측정합니다. 완전히 평평한 손은 없기 때문입니다. 값은 MediaPipe의 world 랜드마크가 아니라 이미지 랜드마크에서 얻습니다. `data/`의 촬영 영상에서 world 랜드마크는 왼쪽으로 기울여도 오른쪽으로 기울여도 같은 쪽으로 기울어져 "오른쪽"이 한 번도 나오지 않았고, 이미지 랜드마크는 접시 돌리기 영상의 기울어진 장면 중 25-40 %에서 네 방향을 모두 보여 주었습니다(끄덕임: 위/아래, 반짝임: 왼쪽/오른쪽). 안내 문구는 화면 위쪽 어두운 띠 위의 크고 굵은 글자입니다(해야 할 일이 있으면 호박색, 손이 맞으면 초록, 손을 놓치면 빨강). MediaPipe가 없으면(`pip install mediapipe==0.10.21 --no-deps`, "환경" 절 참고) 가이드가 꺼지고, 페이지가 그렇다고 알려 주며, 손으로 직접 녹화하는 방식은 전과 같이 동작합니다. 컨트롤의 **손 가이드**로도 끌 수 있습니다.
 
-The checkerboard step and the other steps show the same kind of band ("Show the checkerboard to the camera", "Press Start work recording when you are ready", ...).
+체커보드 단계와 다른 단계에서도 같은 종류의 띠가 표시됩니다("체커보드를 카메라에 보여주세요", "준비되면 '작업 녹화 시작'을 누르세요", ...).
 
-Guide logic is in `capture/guide.py` (pure, tested), tracking in `capture/handtrack.py`, drawing in `capture/guide_view.py`.
+가이드 로직은 `capture/guide.py`(순수 로직, 테스트됨), 추적은 `capture/handtrack.py`, 그리기는 `capture/guide_view.py`에 있습니다.
 
-### PC camera instead of the phone
+### 폰 대신 PC 카메라
 
-The **Camera source** box on the Capture page switches between **Phone (QR)** and **PC camera**. With the PC camera a **camera box** (and **Refresh**) lists the webcams of the PC; the live view, both takes, HandCalib and the hand-over to processing work exactly as with the phone. The phone's receiver is not started while the PC camera is the source.
+촬영 페이지의 **카메라 소스** 상자에서 **폰 (QR)**과 **PC 카메라**를 전환합니다. PC 카메라를 고르면 **카메라 상자**(와 **새로고침**)에 PC의 웹캠이 나열되며, 라이브 화면, 두 테이크, HandCalib, 처리로의 인계는 폰일 때와 똑같이 동작합니다. PC 카메라가 소스인 동안에는 폰용 수신기가 시작되지 않습니다.
 
-- The camera is opened once (OpenCV / DirectShow, 1920x1080 at 30 fps requested, MJPEG; the real size and rate are shown) and stays open between takes, so a take starts and ends at once. If the camera cannot do 1080p the video has the size it delivers; use the same camera and settings for the calibration and the work video.
-- While a take runs, **focus, exposure and white balance are fixed** at what the camera had chosen (autofocus off; exposure and white balance switched to manual at their current values) and given back afterwards, like the phone's AE/AF lock. White balance is included because otherwise the colours keep drifting during the take, e.g. when the hand enters the picture. Verified on a Logitech StreamCam by reading the DirectShow controls: all three change from Auto to Manual without a jump and stay constant; on that camera the automatic exposure works through the gain, which is frozen with it. Whether another camera accepts this depends on its driver; the page says when it did not (focus/exposure) and names white balance only when it was locked too. A webcam that keeps refocusing changes its focal length between the two videos.
-- Takes are H.264 `.mp4` (about 8 Mbit/s, 1 MB/s, video only) with a **constant frame rate**; a picture is held until the next one arrives, so a webcam in dim light (fewer than 30 pictures per second) still gives a file as long as the real take. `<take>.intervals.csv` lists the real arrival times (the gaps are where pictures were held).
-- **A focal length belongs to one camera.** Changing the source or the camera forgets every focal length found (all methods) and asks for new calibration videos.
-- Needs `ffmpeg` (camera list, encoding) on `PATH`; the camera list is DirectShow, i.e. Windows. Close other programs that use the camera (video calls, ...), it can only be opened once.
+- 카메라는 한 번 열리고(OpenCV / DirectShow, 1920x1080 30 fps를 MJPEG로 요청하며 실제 크기와 속도가 표시됨) 테이크 사이에도 열린 채로 유지되므로, 테이크가 바로 시작하고 끝납니다. 카메라가 1080p를 지원하지 않으면 영상은 카메라가 내보내는 크기가 됩니다. 보정 영상과 작업 영상에는 같은 카메라와 같은 설정을 사용하세요.
+- 테이크가 진행되는 동안 **초점, 노출, 화이트밸런스가 고정**되고(자동 초점 끔, 노출과 화이트밸런스는 현재 값으로 수동 전환) 끝나면 되돌려집니다. 폰의 AE/AF 고정과 같습니다. 화이트밸런스를 포함하는 이유는, 그러지 않으면 손이 화면에 들어올 때 등에 색이 계속 흘러가기 때문입니다. Logitech StreamCam에서 DirectShow 컨트롤을 읽어 검증했습니다. 세 값 모두 튀지 않고 Auto에서 Manual로 바뀌어 일정하게 유지되며, 이 카메라에서는 자동 노출이 게인을 통해 동작하므로 게인도 함께 고정됩니다. 다른 카메라가 이를 받아들이는지는 드라이버에 달려 있으며, 받아들이지 않으면 페이지가 알려 주고(초점/노출) 화이트밸런스도 고정된 경우에만 화이트밸런스를 언급합니다. 계속 다시 초점을 맞추는 웹캠은 두 영상 사이에서 초점 거리가 바뀝니다.
+- 테이크는 **고정 프레임 레이트**의 H.264 `.mp4`입니다(약 8 Mbit/s, 1 MB/s, 영상만). 다음 장면이 도착할 때까지 장면을 붙들고 있으므로, 어두운 곳의 웹캠(초당 30장 미만)도 실제 촬영 시간만큼 긴 파일을 만듭니다. `<take>.intervals.csv`는 실제 도착 시각을 나열합니다(간격이 벌어진 곳이 장면을 붙들어 둔 곳).
+- **초점 거리는 카메라 하나에 속합니다.** 소스나 카메라를 바꾸면 찾아 둔 모든 초점 거리(모든 방법)를 잊고 새 보정 영상을 요구합니다.
+- `PATH`에 `ffmpeg`가 필요합니다(카메라 목록, 인코딩). 카메라 목록은 DirectShow이므로 Windows 전용입니다. 카메라를 쓰는 다른 프로그램(화상 통화 등)은 닫으세요. 카메라는 한 번에 한 곳에서만 열 수 있습니다.
 
-The receiver code is `../streaming_test/pc` (see its README for the phone side); this program imports it, so there is one copy. It needs `PyYAML` and `segno` (`pip install -e ".[capture]"`) and `ffmpeg`.
+수신기 코드는 `../streaming_test/pc`입니다(폰 쪽은 그 README 참고). 이 프로그램이 이를 import하므로 사본은 하나입니다. `PyYAML`과 `segno`(`pip install -e ".[capture]"`)와 `ffmpeg`가 필요합니다.
 
-### Several focal lengths of one video
+### 영상 하나에 초점 거리 여러 개
 
-Add a row with **+ Add** for every focal length (Calibration = Manual Focal, a different focal in each row) and press **Start Processing**: the reconstruction runs once and every row gets its own result file (`<video>__Manual-Focal-<f>px__<model>.cfh`); the viewer then shows all of them side by side (Overlay / Split). If some of these files exist already (the video was processed before), the **Collision = Ask** setting asks before anything runs: **Skip existing** (default; only the new focal lengths are computed and the old results of the same video open in the viewer together with the new ones), **Keep both (rename)** or **Overwrite**, or **Cancel**. The answer applies to this run only; Collision = Overwrite / Auto rename / Skip decides in advance without asking.
+초점 거리마다 **+ 추가**로 행을 하나 추가하고(캘리브레이션 = Manual Focal, 행마다 다른 초점 거리) **처리 시작**을 누르면, 복원은 한 번만 실행되고 행마다 자기 결과 파일(`<video>__Manual-Focal-<f>px__<model>.cfh`)이 만들어지며, 뷰어가 이를 모두 나란히 보여 줍니다(겹치기 / 나눠 보기, Overlay / Split). 이 파일 중 일부가 이미 있으면(그 영상을 전에 처리한 경우), **파일 충돌 = 확인** 설정이 아무것도 실행하기 전에 묻습니다. **기존 건너뛰기**(기본값. 새 초점 거리만 계산하고, 같은 영상의 이전 결과는 새 결과와 함께 뷰어에서 열림), **둘 다 유지(이름 변경)**, **덮어쓰기**, 또는 **취소**입니다. 선택은 이번 실행에만 적용됩니다. 파일 충돌 = 덮어쓰기 / 자동 이름 변경 / 건너뛰기는 묻지 않고 미리 결정합니다.
 
-### Server and client (a demo without a GPU)
+### 서버와 클라이언트 (GPU 없는 시연용)
 
-The program also comes as two programs, for a place where the computer with the camera has no GPU. The **server** runs on the GPU computer (the project room's PC); the **client** is the program with the camera, the hand guide, the record list and the result viewer, started on the other computer. Everything heavy goes over the network: the focal length estimates (HandCalib, checkerboard, AnyCalib, GeoCalib) and the processing (hand reconstruction). The client sends the video, the server works on it and the finished `.cfh` files come back and open in the client's viewer. Nothing about the one-program version (`python -m calibfreehands.app`) changes.
+이 프로그램은 두 개의 프로그램으로도 제공되며, 카메라가 달린 컴퓨터에 GPU가 없는 곳을 위한 것입니다. **서버**는 GPU 컴퓨터(프로젝트실의 PC)에서 실행하고, **클라이언트**는 카메라, 손 가이드, 촬영 기록, 결과 뷰어가 있는 프로그램으로 다른 컴퓨터에서 시작합니다. 무거운 작업은 모두 네트워크로 갑니다. 초점 거리 추정(HandCalib, 체커보드, AnyCalib, GeoCalib)과 처리(손 복원)입니다. 클라이언트가 영상을 보내면 서버가 작업하고, 완성된 `.cfh` 파일이 돌아와 클라이언트의 뷰어에서 열립니다. 단일 프로그램 버전(`python -m calibfreehands.app`)은 아무것도 바뀌지 않습니다.
 
 ```
 server (GPU PC):   .\run_server.ps1                      (= python -m calibfreehands.server)
 client (any PC):   .\run_client.ps1 -Server <address> -Token <token>      (or double-click run_client.bat)
 ```
 
-`run_client.ps1` **checks what the client needs and installs what is missing**, then starts (first run: a few hundred MB from the internet, no administrator rights; later runs start at once): Python 3.10-3.12 (installed with winget for this user when there is none), a private environment `.venv_client` with `requirements-client.txt` (and MediaPipe for the hand guide, `requirements-client-guide.txt`, optional), ffmpeg + ffprobe (downloaded into `.tools\ffmpeg` when they are not on the PATH) and the MediaMTX receiver for the phone. `run_client.bat` is the same for computers where PowerShell scripts are blocked by the execution policy. `-SetupOnly` installs/checks without starting, `-Reinstall` installs the packages again, `-Check` only tests the connection. The whole repository has to be on the computer (the capture page uses `streaming_test\pc`), not only `CalibFreeHands`. The server keeps using the full environment of the one-program version (`.venv` with the models); `run_server.ps1` does not install anything.
+`run_client.ps1`은 **클라이언트에 필요한 것을 확인하고 없는 것을 설치한** 뒤 시작합니다(첫 실행: 인터넷에서 수백 MB, 관리자 권한 불필요. 이후 실행은 바로 시작). 설치 대상은 Python 3.10-3.12(없으면 이 사용자 계정에 winget으로 설치), `requirements-client.txt`로 만드는 전용 환경 `.venv_client`(손 가이드용 MediaPipe, `requirements-client-guide.txt`는 선택), ffmpeg + ffprobe(PATH에 없으면 `.tools\ffmpeg`에 내려받음), 폰용 MediaMTX 수신기입니다. `run_client.bat`은 실행 정책 때문에 PowerShell 스크립트가 막힌 컴퓨터를 위한 같은 동작의 배치 파일입니다. `-SetupOnly`는 시작하지 않고 설치/확인만 하고, `-Reinstall`은 패키지를 다시 설치하며, `-Check`는 연결만 시험합니다. 저장소 전체가 컴퓨터에 있어야 합니다(촬영 페이지가 `streaming_test\pc`를 사용하므로 `CalibFreeHands`만으로는 안 됩니다). 서버는 단일 프로그램 버전의 전체 환경(모델이 있는 `.venv`)을 계속 사용하며, `run_server.ps1`은 아무것도 설치하지 않습니다.
 
-- **Server** (`calibfreehands.server`, also `cfh-server`): no window. It prints its addresses and a random **access token** when it starts, and the exact client command; `--token T` sets one, `--no-token` switches it off (then anybody on the network can use the GPU). Options: `--port` (8765), `--host`, `--data-dir` (where videos and results are kept, default `~/.calibfreehands/server`), `--handcalib-python`, `--max-upload-mb`, `--keep-hours`. It needs this program's environment with the models (WiLoR, AnyCalib, GeoCalib, HandCalib's `.venv_bench`) exactly as the one-program version does; the first request loads the models. Open the port in the firewall (Windows asks the first time).
-- **Client** (`calibfreehands.client`, also `cfh-client`): the same window as the one-program version with a **SERVER** line in the status card (the GPU of the server, `NOT CONNECTED` in red when it cannot be reached; it checks every few seconds). The address and token are remembered; without `--server` the last one is used, or the program asks. `--check` only tests the connection and exits. The client needs no GPU and no HandCalib environment; it needs the viewer (PySide6 with OpenGL) and, for the guide, MediaPipe.
-- **What goes where**: the capture page's estimates (hand, checkerboard, AnyCalib, GeoCalib) are four small jobs on the same video; the Process page's run is one job with every focal length of the queue. The video is sent once (it is known by its SHA-256, so the second job uses the copy on the server) and checked on arrival. Result files are written on the client exactly where the one-program version writes them, with the same names and the same Collision setting (the client decides; the server only produces); inside them the source video is the client's path, so the viewer plays the client's file.
-- **Queue**: the server runs one job at a time (one GPU), the others wait in the order they came. Cancelling in the client cancels the job on the server. A failure on the server is shown in the client with the server's own message. Finished jobs and videos are deleted after some hours.
-- **Network**: plain HTTP with an access token, meant for a trusted network (the demo room's LAN or a hotspot); it is not encrypted. The protocol is in `src/calibfreehands/remote/protocol.py` (HTTP + JSON, the video and the results as raw bytes); the transport uses the standard library only.
-- **Tests**: `tests/test_remote.py` starts the real server and the real client on localhost (real HTTP, queue, packaging and windows); only the GPU work is replaced by fixed numbers and a tiny synthetic reconstruction.
+- **서버**(`calibfreehands.server`, `cfh-server`도 가능): 창이 없습니다. 시작할 때 자신의 주소들과 무작위 **접속 토큰**, 그리고 정확한 클라이언트 명령을 출력합니다. `--token T`는 토큰을 지정하고, `--no-token`은 토큰을 끕니다(그러면 네트워크의 누구나 GPU를 쓸 수 있음). 옵션: `--port`(8765), `--host`, `--data-dir`(영상과 결과를 보관하는 곳, 기본값 `~/.calibfreehands/server`), `--handcalib-python`, `--max-upload-mb`, `--keep-hours`. 단일 프로그램 버전과 똑같이 이 프로그램의 환경과 모델(WiLoR, AnyCalib, GeoCalib, HandCalib의 `.venv_bench`)이 필요하며, 첫 요청에서 모델을 불러옵니다. 방화벽에서 포트를 여세요(Windows가 처음에 묻습니다).
+- **클라이언트**(`calibfreehands.client`, `cfh-client`도 가능): 단일 프로그램 버전과 같은 창에 상태 카드의 **SERVER** 줄(서버의 GPU, 닿을 수 없으면 빨간색 `NOT CONNECTED`. 몇 초마다 확인)이 더해진 것입니다. 주소와 토큰은 기억되며, `--server`가 없으면 마지막 값을 쓰거나 프로그램이 묻습니다. `--check`는 연결만 시험하고 종료합니다. 클라이언트에는 GPU도 HandCalib 환경도 필요 없고, 뷰어(OpenGL이 있는 PySide6)와, 가이드를 쓰려면 MediaPipe가 필요합니다.
+- **무엇이 어디로 가는가**: 촬영 페이지의 추정(손, 체커보드, AnyCalib, GeoCalib)은 같은 영상에 대한 작은 작업 넷이고, 처리 페이지의 실행은 대기열의 모든 초점 거리를 담은 작업 하나입니다. 영상은 한 번만 보내며(SHA-256으로 식별하므로 두 번째 작업은 서버에 있는 사본을 사용), 도착 시 검증합니다. 결과 파일은 단일 프로그램 버전이 쓰는 위치 그대로 클라이언트에 쓰이고, 이름과 파일 충돌 설정도 같습니다(결정은 클라이언트가 하고 서버는 만들기만 함). 파일 안의 원본 영상은 클라이언트의 경로이므로 뷰어는 클라이언트의 파일을 재생합니다.
+- **대기열**: 서버는 한 번에 작업 하나를 실행하고(GPU가 하나), 나머지는 들어온 순서대로 기다립니다. 클라이언트에서 취소하면 서버의 작업도 취소됩니다. 서버에서 실패하면 클라이언트에 서버가 낸 메시지가 그대로 표시됩니다. 끝난 작업과 영상은 몇 시간 뒤 삭제됩니다.
+- **네트워크**: 접속 토큰을 쓰는 평문 HTTP이며, 신뢰할 수 있는 네트워크(시연실 LAN이나 핫스팟)를 전제로 합니다. 암호화되지 않습니다. 프로토콜은 `src/calibfreehands/remote/protocol.py`에 있으며(HTTP + JSON, 영상과 결과는 원시 바이트), 전송에는 표준 라이브러리만 씁니다.
+- **테스트**: `tests/test_remote.py`는 실제 서버와 실제 클라이언트를 localhost에서 시작합니다(실제 HTTP, 대기열, 패키징, 창). GPU 작업만 고정된 숫자와 아주 작은 합성 복원으로 대체됩니다.
 
-### Language
+### 언어
 
-The **Language** box on the Process page (English / 한국어) translates the application at once, no restart: both pages, buttons, the items of the Theme / Collision / Sampling / Aggregate boxes, status and capture messages, and the **result viewer** (menus, buttons, tool tips, the frame line, detached windows, the per-joint error table; viewers that are already open follow the switch). The choice is saved. The translations are in `src/calibfreehands/app/i18n.py` (`KO` for fixed texts, `_RULES` for messages with numbers or names); a text without an entry stays English, so a new string can be added later without breaking anything.
+처리 페이지의 **언어** 상자(English / 한국어)는 앱을 즉시, 재시작 없이 번역합니다. 두 페이지, 버튼, 테마 / 파일 충돌 / 샘플링 / 집계 상자의 항목, 상태와 촬영 메시지, 그리고 **결과 뷰어**(메뉴, 버튼, 툴팁, 프레임 줄, 분리된 창, 관절별 오차 표)가 대상이며, 이미 열려 있는 뷰어도 전환을 따라갑니다. 선택은 저장됩니다. 번역은 `src/calibfreehands/app/i18n.py`에 있습니다(`KO`는 고정 문구, `_RULES`는 숫자나 이름이 들어가는 메시지용). 항목이 없는 문구는 영어로 남으므로, 나중에 새 문자열을 추가해도 아무것도 깨지지 않습니다.
 
-Not translated: preset and model names (they are part of the result file names), the error metric names in the viewer (MPJPE, PA-MPVPE, ... — abbreviations, the same as in the CSV/JSON exports) and the names of the results, the HUD value lines, and error texts of libraries. The viewer is translated only when a window is built or its menus are rebuilt, never in the per-frame update (the "Frame n / m" line is the one exception: it is translated when set, and is free in English).
+번역하지 않는 것: 프리셋과 모델 이름(결과 파일 이름의 일부), 뷰어의 오차 지표 이름(MPJPE, PA-MPVPE, ... — 약어이며 CSV/JSON 내보내기와 같음)과 결과 이름, HUD 값 줄, 라이브러리의 오류 문구. 뷰어는 창을 만들 때나 메뉴를 다시 만들 때만 번역하며, 프레임마다의 갱신에서는 절대 번역하지 않습니다("Frame n / m" 줄이 유일한 예외로, 설정할 때 번역되며 영어일 때는 비용이 없음).
 
-### Environments
+### 환경
 
-HandCalib needs OpenCV 5 + numpy 2 (the benchmark environment `.venv_bench` in the repository root), this program needs numpy 1.x for torch. Measured on the same video: OpenCV 4.10 gives the same focal within 0.02 % but its `cv2.calibrateCamera` takes 52 s instead of 0.1 s per 200 frames. So the focal estimate runs in a **separate Python process of `.venv_bench`** (`calibfreehands.handcalib`); the CUDA DLL directories of that environment are put on `PATH` automatically (without them onnxruntime-gpu silently falls back to the CPU). Another interpreter can be set with `handcalib_python` in the settings. The same process runs the checkerboard estimate (checkerboard mode needs no GPU model).
+HandCalib은 OpenCV 5 + numpy 2(저장소 루트의 벤치마크 환경 `.venv_bench`)가 필요하고, 이 프로그램은 torch 때문에 numpy 1.x가 필요합니다. 같은 영상으로 측정했습니다. OpenCV 4.10은 초점 거리가 0.02 % 이내로 같지만 `cv2.calibrateCamera`가 200프레임당 0.1초가 아니라 52초 걸립니다. 그래서 초점 거리 추정은 **`.venv_bench`의 별도 Python 프로세스**(`calibfreehands.handcalib`)에서 실행합니다. 그 환경의 CUDA DLL 디렉터리는 `PATH`에 자동으로 추가됩니다(없으면 onnxruntime-gpu가 조용히 CPU로 되돌아감). 설정의 `handcalib_python`으로 다른 인터프리터를 지정할 수 있습니다. 체커보드 추정도 같은 프로세스에서 실행합니다(체커보드 모드는 GPU 모델이 필요 없음).
 
-Two more packages are used in **this** environment, installed so that numpy 1.x and torch 2.1 stay as they are: MediaPipe for the hand guide (`pip install mediapipe==0.10.21 --no-deps` plus `absl-py flatbuffers protobuf==4.25.9 sounddevice attrs`; newer MediaPipe wants numpy 2) and GeoCalib (`pip install git+https://github.com/cvg/GeoCalib --no-deps` plus `kornia==0.7.3 kornia_rs==0.1.5 --no-deps`; newer kornia does not run on torch 2.1). GeoCalib downloads its weights (about 110 MB) on first use, so the first run needs internet; they are cached afterwards. Without MediaPipe the guide is off, without GeoCalib its row says so; nothing else changes.
+**이** 환경에는 패키지 두 개를 더 사용하며, numpy 1.x와 torch 2.1이 그대로 유지되도록 설치합니다. 손 가이드용 MediaPipe(`pip install mediapipe==0.10.21 --no-deps`에 `absl-py flatbuffers protobuf==4.25.9 sounddevice attrs`를 더함. 최신 MediaPipe는 numpy 2를 요구함)와 GeoCalib(`pip install git+https://github.com/cvg/GeoCalib --no-deps`에 `kornia==0.7.3 kornia_rs==0.1.5 --no-deps`를 더함. 최신 kornia는 torch 2.1에서 동작하지 않음)입니다. GeoCalib은 처음 사용할 때 가중치(약 110 MB)를 내려받으므로 첫 실행에는 인터넷이 필요하고, 이후에는 캐시됩니다. MediaPipe가 없으면 가이드가 꺼지고, GeoCalib이 없으면 그 행이 그렇다고 표시하며, 그 밖에는 달라지는 것이 없습니다.
 
-### Memory
+### 메모리
 
-Videos are no longer decoded into memory (a 20 s 1080p clip would need 3.7 GB, a minute 11 GB). `calibfreehands.media.frames.VideoFrameSource` knows the frame numbers, times and size up front and decodes the video again for every processing pass; the peak memory of two full passes over 801 frames of 1080p video is 46 MB.
+영상은 더 이상 메모리에 통째로 디코딩하지 않습니다(20초 1080p 클립은 3.7 GB, 1분이면 11 GB가 필요함). `calibfreehands.media.frames.VideoFrameSource`가 프레임 번호, 시각, 크기를 미리 알고 있고 처리 패스마다 영상을 다시 디코딩합니다. 1080p 영상 801프레임에 대한 전체 패스 두 번의 최대 메모리는 46 MB입니다.
 
-## Data contract
+## 데이터 규약
 
-The `.cfh` bundle preserves canonical NPZ numeric arrays and the original `run.json` provenance inside `metadata.json`. Missing keypoints are represented by `NaN` and a separate `detected` mask. The intended coordinate responsibility is camera space only: X image-right, Y image-down, Z camera-forward, origin at the optical center, units in metres. This prototype does not claim ground-truth accuracy or world/robot coordinates.
+`.cfh` 번들은 정식 NPZ 수치 배열과 원래의 `run.json` 출처 정보(`metadata.json` 안)를 보존합니다. 빠진 키포인트는 `NaN`과 별도의 `detected` 마스크로 표현합니다. 의도한 좌표의 책임 범위는 카메라 공간뿐입니다. X는 이미지 오른쪽, Y는 이미지 아래쪽, Z는 카메라 앞쪽이고, 원점은 광학 중심이며 단위는 미터입니다. 이 프로토타입은 ground-truth 정확도나 월드/로봇 좌표를 주장하지 않습니다.
 
-AnyCalib and original pretrained WiLoR adapters, FFmpeg decoding, result viewer, exports, and the QThread-backed processing boundary are implemented. Full raw-media inference remains dependent on the separately licensed MANO model files.
+AnyCalib와 원본 사전학습 WiLoR 어댑터, FFmpeg 디코딩, 결과 뷰어, 내보내기, QThread 기반 처리 경계가 구현되어 있습니다. 원시 미디어 전체 추론은 별도로 라이선스가 걸린 MANO 모델 파일에 여전히 의존합니다.
 
-## Model assets
+## 모델 자산
 
-The original WiLoR project documents `wilor_final.ckpt` and `detector.pt` under `pretrained_models/`; its published setup targets Python 3.10, PyTorch 2.0.0, and CUDA 11.7. MANO files must be obtained from the MANO website under its own terms. The repository's `anyhand_wilor.ckpt` is not the original WiLoR checkpoint.
+원본 WiLoR 프로젝트는 `wilor_final.ckpt`와 `detector.pt`를 `pretrained_models/` 아래에 두도록 문서화하며, 공개된 설정은 Python 3.10, PyTorch 2.0.0, CUDA 11.7을 대상으로 합니다. MANO 파일은 MANO 웹사이트에서 그곳의 약관에 따라 받아야 합니다. 저장소의 `anyhand_wilor.ckpt`는 원본 WiLoR 체크포인트가 아닙니다.
 
-AnyCalib's official package supports Python 3.10+ and downloads its selected pretrained model through its documented torch/Hugging Face mechanism. No checkpoint is copied into this repository.
+AnyCalib의 공식 패키지는 Python 3.10+를 지원하며, 선택한 사전학습 모델을 문서화된 torch/Hugging Face 방식으로 내려받습니다. 이 저장소에는 체크포인트를 복사해 두지 않았습니다.
 
-The application uses the original WiLoR checkpoint at `../WiLoR/pretrained_models/wilor_final.ckpt`, detector at `../WiLoR/pretrained_models/detector.pt`, and the existing original config at `../models/model_config_wilor_original.yaml`. WiLoR's loader expects the licensed `mano_data/MANO_RIGHT.pkl` and `mano_data/MANO_LEFT.pkl` files relative to the repository root; the setup script intentionally does not download them.
+앱은 `../WiLoR/pretrained_models/wilor_final.ckpt`의 원본 WiLoR 체크포인트, `../WiLoR/pretrained_models/detector.pt`의 검출기, 그리고 기존의 원본 설정 `../models/model_config_wilor_original.yaml`을 사용합니다. WiLoR의 로더는 저장소 루트 기준의 라이선스가 걸린 `mano_data/MANO_RIGHT.pkl`과 `mano_data/MANO_LEFT.pkl` 파일을 기대하며, 설정 스크립트는 이를 일부러 내려받지 않습니다.
 
-## Model selection and presets
+## 모델 선택과 프리셋
 
-The packaged `src/calibfreehands/app/model_config.json` lists the built-in model and preset definitions. The built-in `Original` preset selects Original AnyCalib, Original WiLoR, all-frame focal sampling, and median focal aggregation. The GUI can show HandCalib and AnyHand WiLoR, but keeps them unavailable: HandCalib has no confirmed app runtime adapter, and the legacy AnyHand WiLoR checkpoint is not present or integrated with this app. User presets are stored as validated JSON under Qt's `AppConfigLocation`; **Import Preset...** and **Export Preset...** use portable `.cfhpreset` files. The selector distinguishes Built-in, User, and Custom (unsaved) configurations. **Set as default** is separate from saving a named preset and stores the startup configuration in Qt settings; theme, language, and output directory are not included in portable presets. Unknown saved IDs fall back to `Original`.
+패키지에 포함된 `src/calibfreehands/app/model_config.json`에 내장 모델과 프리셋 정의가 나열되어 있습니다. 내장 `Original` 프리셋은 Original AnyCalib, Original WiLoR, 전체 프레임 초점 거리 샘플링, 중앙값 초점 거리 집계를 선택합니다. GUI는 HandCalib과 AnyHand WiLoR을 보여 줄 수 있지만 사용할 수 없는 상태로 둡니다. HandCalib에는 확인된 앱 런타임 어댑터가 없고, 이전 AnyHand WiLoR 체크포인트는 이 앱에 없거나 통합되어 있지 않기 때문입니다. 사용자 프리셋은 검증된 JSON으로 Qt의 `AppConfigLocation` 아래에 저장되며, **프리셋 가져오기...**와 **프리셋 내보내기...**는 이식 가능한 `.cfhpreset` 파일을 사용합니다. 선택기는 Built-in, User, Custom(저장되지 않음) 구성을 구분합니다. **기본값으로 설정**은 이름 붙인 프리셋을 저장하는 것과 별개이며, 시작 구성을 Qt 설정에 저장합니다. 테마, 언어, 출력 폴더는 이식 가능한 프리셋에 포함되지 않습니다. 알 수 없는 저장된 ID는 `Original`로 돌아갑니다.
 
-Each processing run can contain explicitly added comparison configurations. Rows may reuse the same calibration or reconstruction model; the pipeline runs each unique calibration and raw pose model once, then applies the selected focal before packaging one canonical `.cfh` file per configuration. Internal `session.json`, calibration metadata, reusable raw-pose NPZ files, per-configuration NPZ/run JSON, and previews are created only in a temporary workspace. Raw pose geometry is retained before focal correction; camera translation depth is rescaled as `tz_new = tz_source * f_target / f_source`, while x/y translation is unchanged. Manual Focal accepts a focal length in pixels for comparison and includes that specified focal in its result filename; it does not represent ground-truth 3D.
+처리 실행 한 번에는 명시적으로 추가한 비교 구성을 여러 개 넣을 수 있습니다. 행들은 같은 캘리브레이션이나 복원 모델을 재사용할 수 있으며, 파이프라인은 고유한 캘리브레이션 모델과 raw pose 모델을 각각 한 번씩만 실행한 뒤, 선택한 초점 거리를 적용하여 구성마다 정식 `.cfh` 파일 하나로 패키징합니다. 내부의 `session.json`, 캘리브레이션 메타데이터, 재사용 가능한 raw-pose NPZ 파일, 구성별 NPZ/run JSON, 미리보기는 임시 작업 공간에서만 만들어집니다. raw pose 형상은 초점 거리 보정 전의 것을 보존하며, 카메라 이동의 깊이는 `tz_new = tz_source * f_target / f_source`로 재조정하고 x/y 이동은 그대로 둡니다. Manual Focal은 비교용으로 픽셀 단위의 초점 거리를 받으며, 지정한 초점 거리를 결과 파일 이름에 포함합니다. 이는 ground-truth 3D를 나타내지 않습니다.
 
-The comparison viewer supports multiple same-source results in Overlay or an adaptive Split grid that retains the source media. Reference, metric selection, per-frame Left/Right metric values, confidence display, configuration colors, mesh opacity, and optional single-candidate error vectors are runtime controls over loaded arrays; they do not rerun inference or change saved results. Detach All opens a synchronized view over the same arrays. CSV and JSON metric exports use the currently selected Reference. These are reference differences, not ground-truth errors. Protocol-pending metrics stay unavailable until their evaluation protocol is verified.
+비교 뷰어는 같은 원본의 여러 결과를 Overlay(겹치기) 또는 원본 영상을 유지하는 적응형 Split(나눠 보기) 격자로 지원합니다. Reference, 지표 선택, 프레임별 Left/Right 지표 값, 신뢰도 표시, 구성별 색, 메시 투명도, 선택적인 단일 후보 오차 벡터는 불러온 배열에 대한 런타임 컨트롤이며, 추론을 다시 실행하거나 저장된 결과를 바꾸지 않습니다. **모두 분리**는 같은 배열에 대한 동기화된 뷰를 엽니다. CSV와 JSON 지표 내보내기는 현재 선택한 Reference를 사용합니다. 이는 기준 대비 차이이며 ground-truth 오차가 아닙니다. 프로토콜이 확정되지 않은 지표는 평가 프로토콜이 검증될 때까지 사용할 수 없는 상태로 남습니다.
 
-To prepare the publicly downloadable original WiLoR checkpoint and detector in the repository's expected external `WiLoR/pretrained_models/` directory:
+공개적으로 내려받을 수 있는 원본 WiLoR 체크포인트와 검출기를 저장소가 기대하는 외부 `WiLoR/pretrained_models/` 디렉터리에 준비하려면 다음을 실행합니다.
 
 ```powershell
 .\scripts\setup_model_assets.ps1
 ```
 
-This script does not download MANO assets and does not modify the protected source directories. MANO requires the user's own official account/license action.
+이 스크립트는 MANO 자산을 내려받지 않으며 보호된 소스 디렉터리를 수정하지 않습니다. MANO는 사용자 본인의 공식 계정/라이선스 절차가 필요합니다.
 
-## CalibFreeHands desktop application
+## CalibFreeHands 데스크톱 애플리케이션
 
-The desktop app lives in `CalibFreeHands/` and includes a unified saved-result Viewer. Single-result mode prioritizes source media and one 3D result without comparison-only metrics; comparison mode shows same-source results with selected metrics in viewport overlays and per-joint details on demand. See `CalibFreeHands/UX_RESULT_SPEC.md` for the result-viewer contract.
+데스크톱 앱은 `CalibFreeHands/`에 있으며, 저장된 결과를 위한 통합 Viewer를 포함합니다. 단일 결과 모드는 원본 영상과 3D 결과 하나를 우선하며 비교 전용 지표는 보여 주지 않습니다. 비교 모드는 같은 원본의 결과들을, 선택한 지표를 뷰포트 오버레이로, 관절별 세부 정보를 요청 시에 보여 줍니다. 결과 뷰어의 규약은 `CalibFreeHands/UX_RESULT_SPEC.md`를 참고하세요.
