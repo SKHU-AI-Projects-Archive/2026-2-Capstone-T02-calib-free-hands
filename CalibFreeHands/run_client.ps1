@@ -8,7 +8,7 @@
 #   .\run_client.ps1 -Reinstall                              (install the packages again)
 #
 # What is checked: Python 3.10-3.12 (installed with winget if there is none), a private environment .venv_client
-# with the packages of requirements-client.txt (+ MediaPipe for the hand guide, optional), ffmpeg and ffprobe
+# with the packages of requirements-client.txt and MediaPipe (the hand guide, required), ffmpeg and ffprobe
 # (downloaded into .tools\ffmpeg when they are not on the PATH) and the MediaMTX receiver for the phone.
 # Nothing is installed system-wide except Python itself, and no administrator rights are needed.
 param([string]$Server = "", [string]$Token = "", [switch]$Check, [switch]$SetupOnly, [switch]$Reinstall)
@@ -83,21 +83,35 @@ $stamp = Join-Path $venv ".requirements.sha256"
 # (a change in either list installs again)
 $wanted = (Get-FileHash $requirements -Algorithm SHA256).Hash + (Get-FileHash (Join-Path $root "requirements-client-guide.txt") -Algorithm SHA256).Hash
 $have = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() } else { "" }
+# The hand guide (MediaPipe) is a requirement like the others: without it the capture page cannot guide the hand.
+function Install-Guide {
+    & $python -m pip install --disable-pip-version-check --quiet -r (Join-Path $root "requirements-client-guide.txt")
+    if ($LASTEXITCODE -ne 0) { return $false }
+    & $python -m pip install --disable-pip-version-check --quiet --no-deps "mediapipe==0.10.21"   # (see the .txt)
+    return ($LASTEXITCODE -eq 0)
+}
+function Test-Python([string]$code) {   # (a failing import writes to stderr, which would stop the script as an error)
+    $before = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $python -c $code 2>$null
+    $ok = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $before
+    return $ok
+}
+function Test-Guide { return (Test-Python "import mediapipe as mp; mp.solutions.hands.Hands") }
 if ($Reinstall -or $have -ne $wanted) {
     Say "Installing the packages (a few hundred MB, only the first time) ..."
     & $python -m pip install --disable-pip-version-check --quiet -r $requirements
     if ($LASTEXITCODE -ne 0) { Stop-With "pip could not install the packages. Is there an internet connection? Run again to retry." }
-    Set-Content -Path $stamp -Value $wanted
-    # the hand guide: optional, the program works without it (recording by hand)
     Say "Installing MediaPipe for the hand guide ..."
-    & $python -m pip install --disable-pip-version-check --quiet -r (Join-Path $root "requirements-client-guide.txt")
-    if ($LASTEXITCODE -eq 0) {
-        & $python -m pip install --disable-pip-version-check --quiet --no-deps "mediapipe==0.10.21"   # (see the .txt)
-    }
-    if ($LASTEXITCODE -ne 0) { Warn "MediaPipe could not be installed: the hand guide will be off (recording by hand still works)." }
+    if (-not (Install-Guide)) { Stop-With "MediaPipe (the hand guide) could not be installed. Is there an internet connection? Run again to retry." }
+    Set-Content -Path $stamp -Value $wanted   # (only when everything was installed, so a failure is retried)
 }
-& $python -c "import PySide6.QtWidgets, pyqtgraph, OpenGL, yaml, segno, cv2, numpy" 2>$null
-if ($LASTEXITCODE -ne 0) { Stop-With "A package is missing or broken. Run: .\run_client.ps1 -Reinstall" }
+if (-not (Test-Python "import PySide6.QtWidgets, pyqtgraph, OpenGL, yaml, segno, cv2, numpy")) { Stop-With "A package is missing or broken. Run: .\run_client.ps1 -Reinstall" }
+if (-not (Test-Guide)) {   # checked at every start: a missing or broken MediaPipe is repaired, never skipped
+    Say "MediaPipe (the hand guide) is missing or broken: installing it again ..."
+    if (-not (Install-Guide) -or -not (Test-Guide)) { Stop-With "MediaPipe (the hand guide) does not work in this environment. Run: .\run_client.ps1 -Reinstall" }
+}
 
 # ---- ffmpeg and ffprobe (live picture, PC camera, checking the recordings) ----------------------------------------
 $ffmpegBin = Join-Path $tools "ffmpeg\bin"

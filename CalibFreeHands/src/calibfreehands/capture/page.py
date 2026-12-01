@@ -323,8 +323,6 @@ class CapturePage(QWidget):
         board_row.addWidget(self.board_button)
         right.addLayout(board_row)
         right.addWidget(self.check_hand)
-        self.guide_check = QCheckBox("Hand guide: starts and stops the recording by itself")
-        right.addWidget(self.guide_check)
         self.compare_note = QLabel("AnyCalib and GeoCalib are always computed too, to compare.")
         self.compare_note.setProperty("role", "dim")
         self.compare_note.setWordWrap(True)
@@ -426,12 +424,6 @@ class CapturePage(QWidget):
         self.check_hand.toggled.connect(self._methods_changed)
         self.board_button.setVisible(self.check_board.isChecked())
         self.board_button.clicked.connect(self._show_board)
-        available = self._hand_factory is not None
-        self.guide_check.setChecked(bool(self._settings.get("guide_enabled")) and available)
-        self.guide_check.setEnabled(available)
-        if not available:
-            self.guide_check.setToolTip("The hand guide needs MediaPipe (pip install mediapipe).")
-        self.guide_check.toggled.connect(self._guide_toggled)
         saved = self._settings.get("capture_source")
         camera = saved == SOURCE_CAMERA and self._webcam is not None
         self.source_combo.setCurrentIndex(self.source_combo.findData(SOURCE_CAMERA if camera else SOURCE_PHONE))
@@ -454,12 +446,6 @@ class CapturePage(QWidget):
         self._settings.set("calib_hand", self.check_hand.isChecked())
         self._settings.sync()
         self.board_button.setVisible(self.check_board.isChecked())
-        self._reset_guide()
-        self._refresh()
-
-    def _guide_toggled(self, on: bool) -> None:
-        self._settings.set("guide_enabled", bool(on))
-        self._settings.sync()
         self._reset_guide()
         self._refresh()
 
@@ -574,7 +560,6 @@ class CapturePage(QWidget):
         self.record_button.setEnabled(recording or (idle and ready))
         for widget in (self.check_board, self.check_hand, self.board_button, self.camera_combo, self.camera_refresh):
             widget.setEnabled(idle)
-        self.guide_check.setEnabled(idle and self._hand_factory is not None)
         self.session_edit.setEnabled(self._phase in ("idle",))
         self.source_combo.setEnabled(idle and self._webcam is not None)
         self.camera_combo.setEnabled(idle and bool(self._cameras))
@@ -645,8 +630,8 @@ class CapturePage(QWidget):
 
     # ---- the shooting guide ---------------------------------------------------------------------------------
     def _guide_active(self) -> bool:
-        """The hand guide is shown: chosen, the hand video is the next take, and the pictures are flowing."""
-        return (self.guide_check.isChecked() and self._hand_factory is not None and self._role == ROLE_HAND
+        """The hand guide is shown: always, when the hand video is the next take and the pictures are flowing."""
+        return (self._hand_factory is not None and self._role == ROLE_HAND
                 and self._phase in ("idle", "starting", "recording") and self._source_ready())
 
     def _board_active(self) -> bool:
@@ -683,7 +668,8 @@ class CapturePage(QWidget):
 
     def _on_hand_failed(self, message: str) -> None:
         self._hand_worker = None
-        self.guide_check.setChecked(False)  # the page goes on without the guide
+        self._hand_factory = None  # no guide then (the live view says so); recording by hand still works
+        self._reset_guide()
         self._say(message, "Press Start and move the hand as shown in the guide of the README.", error=True)
 
     def _recording_seconds(self) -> float:
@@ -739,6 +725,8 @@ class CapturePage(QWidget):
             if recording:
                 return ("Spin the plate: tilt the hand and go round", "Slowly, 30 degrees, the whole hand in the picture",
                         "warn", True)
+            if self._hand_factory is None:  # the guide is not optional: say loudly that it is not working
+                return ("The hand guide is not working", "MediaPipe is missing: run run_client.ps1 again", "rec", False)
             return ("Press Start calibration recording", "Right hand, palm to the camera, fingers up", "warn", False)
         if recording:
             return ("Recording the work video", "Press Stop recording when you are done", "warn", True)

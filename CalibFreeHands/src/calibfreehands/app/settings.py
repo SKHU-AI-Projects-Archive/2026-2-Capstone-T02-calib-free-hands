@@ -12,8 +12,8 @@ class AppSettings:
                 "default_preset_id": "original", "default_calibration_model_id": "anycalib_original",
                 "default_reconstruction_model_id": "wilor_original", "default_configurations_json": "",
                 "handcalib_python": "",  # empty = <repository>/.venv_bench (HandCalib's environment)
-                # calibration methods of the capture page (several can be chosen) and the hand guide
-                "calib_board": False, "calib_hand": True, "guide_enabled": True,
+                # calibration methods of the capture page (several can be chosen)
+                "calib_board": False, "calib_hand": True,
                 # capture_source: "phone" (QR, SRT) or "camera" (the PC's webcam); pc_camera: its name
                 "capture_source": "phone", "pc_camera": "",
                 # the client program: address and access token of the processing server (calibfreehands.client)

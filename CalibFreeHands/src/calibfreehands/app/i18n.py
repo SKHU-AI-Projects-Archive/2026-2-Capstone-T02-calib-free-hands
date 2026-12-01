@@ -42,7 +42,8 @@ KO: dict[str, str] = {
     # ---- calibration methods, work name, record list
     "CALIBRATION METHOD": "보정 방법", "Checkerboard calibration": "체커보드로 보정", "Hand calibration": "손으로 보정",
     "Show the checkerboard": "체커보드 보여주기", "Checkerboard": "체커보드",
-    "Hand guide: starts and stops the recording by itself": "손 가이드: 녹화를 자동으로 시작하고 끝냄",
+    "The hand guide is not working": "손 가이드가 동작하지 않습니다",
+    "MediaPipe is missing: run run_client.ps1 again": "MediaPipe가 없습니다: run_client.ps1을 다시 실행하세요",
     "The hand guide needs MediaPipe (pip install mediapipe).": "손 가이드에는 MediaPipe가 필요합니다(pip install mediapipe).",
     "AnyCalib and GeoCalib are always computed too, to compare.": "AnyCalib와 GeoCalib도 항상 함께 계산해 비교합니다.",
     "CHECKERBOARD VIDEO": "체커보드 영상", "HAND VIDEO": "손 영상", "WORK VIDEO": "작업 영상",

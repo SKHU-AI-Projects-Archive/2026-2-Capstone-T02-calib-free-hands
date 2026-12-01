@@ -565,7 +565,8 @@ def test_the_guide_starts_the_recording_by_itself_after_the_hold_and_stops_after
         widget._guide.step_hold_seconds = 0.1
         widget._guide.rest_seconds = 0.0
         connect(widget)
-        assert widget._guide_active() and widget.guide_check.isChecked()
+        assert widget._guide_active()  # always on: there is no switch for it
+        assert not hasattr(widget, "guide_check")
         feed(widget, 0.2)
         assert widget._controller.calls == [] and widget._overlay.mode == "guide" and widget._overlay.visible
         assert widget._overlay.state.phase == g.PHASE_HOLD and widget._overlay.state.countdown is not None
@@ -620,13 +621,14 @@ def test_the_guide_is_reset_when_the_take_fails_or_is_saved(tmp_path, qapp):
         close_page(widget)
 
 
-def test_without_the_guide_a_big_instruction_is_shown_instead(page):
-    page.guide_check.setChecked(False)
+def test_when_the_guide_cannot_run_the_live_view_says_so_and_a_big_instruction_is_shown(page):
+    page._hand_factory = None
     connect(page)
     assert not page._guide_active()
     page._guide_tick()
     assert page._overlay.mode == "prompt" and page._overlay.visible
-    assert page._overlay.state.message == "Press Start calibration recording"
+    assert page._overlay.state.message == "The hand guide is not working"
+    assert "MediaPipe" in page._overlay.state.detail
     page._phase = "recording"
     page._started_at = time.time() - 3
     assert page._prompt()[0] == "Spin the plate: tilt the hand and go round" and page._prompt()[3] is True
@@ -634,7 +636,6 @@ def test_without_the_guide_a_big_instruction_is_shown_instead(page):
 
 def test_the_instructions_follow_the_step(page):
     page.check_board.setChecked(True)
-    page.guide_check.setChecked(False)
     connect(page)
     assert page._prompt()[0] == "Show the checkerboard to the camera"
     page._on_board_found(True)
@@ -650,14 +651,14 @@ def test_nothing_is_drawn_before_there_is_a_picture_source(page):
     assert page._prompt() is None and not page._overlay.visible
 
 
-def test_the_guide_is_off_and_says_why_when_mediapipe_is_missing(tmp_path, qapp, monkeypatch):
+def test_the_guide_says_that_mediapipe_is_missing_instead_of_being_a_quiet_option(tmp_path, qapp, monkeypatch):
     monkeypatch.setattr(capture_page.handtrack, "available", lambda: False)
     widget = CapturePage(AppSettings(tmp_path / "settings.ini"), lambda: tmp_path, controller_factory=FakeController,
                          camera_factory=FakeCamera, estimator=FakeEstimator())
     try:
-        assert not widget.guide_check.isChecked() and not widget.guide_check.isEnabled()
-        assert "MediaPipe" in widget.guide_check.toolTip()
         connect(widget)
+        widget._guide_tick()
+        assert widget._prompt()[0] == "The hand guide is not working" and "MediaPipe" in widget._prompt()[1]
         assert widget.record_button.isEnabled() and not widget._guide_active()  # recording by hand still works
     finally:
         close_page(widget)
@@ -675,7 +676,6 @@ def test_live_pictures_are_given_to_the_hand_worker_only_while_the_guide_is_show
         connect(widget)
         widget.live.show_image(image)
         assert isinstance(widget._hand_worker, HandWorker)
-        widget.guide_check.setChecked(False)
         widget.live.show_image(image)
         assert widget._board_worker is None  # the board is only searched for in the checkerboard step
     finally:

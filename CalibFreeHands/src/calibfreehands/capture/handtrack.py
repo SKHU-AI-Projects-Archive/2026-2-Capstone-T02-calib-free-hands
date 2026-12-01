@@ -43,7 +43,8 @@ FRONTAL_DEGREES = 6.0  # below this the tilt has no direction
 def available() -> bool:
     """Is MediaPipe installed in this environment?"""
     try:
-        import mediapipe  # noqa: F401
+        import mediapipe
+        mediapipe.solutions.hands.Hands  # the part the tracker uses: a half-installed MediaPipe imports without it
     except Exception:  # noqa: BLE001 - a broken install is as good as none: the guide is then off
         return False
     return True
