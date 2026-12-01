@@ -5,4 +5,5 @@ absl-py
 flatbuffers
 attrs
 sounddevice
+matplotlib==3.11.2   # mediapipe.solutions imports it (drawing_utils) even though the program never draws with it
 protobuf==4.25.9
