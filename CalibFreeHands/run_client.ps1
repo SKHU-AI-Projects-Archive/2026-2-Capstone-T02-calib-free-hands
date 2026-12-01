@@ -153,6 +153,39 @@ if (-not (Test-Guide)) {   # checked at every start: a missing or broken MediaPi
     }
 }
 
+# ---- OpenGL: the 3D result viewer needs it (capture, guide and processing do not) ---------------------------------
+# Only checked and explained: a graphics driver is installed system-wide (administrator, restart), so not behind your back.
+$glProbe = "from PySide6.QtGui import QGuiApplication,QOpenGLContext,QOffscreenSurface; a=QGuiApplication([]); c=QOpenGLContext(); ok=c.create(); s=QOffscreenSurface(); s.create(); cur=bool(ok and c.makeCurrent(s)); v=tuple(c.format().version()) if ok else (0,0); print('%d.%d' % v); raise SystemExit(0 if cur and v>=(2,1) else 1)"
+function Test-OpenGL {
+    $before = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $version = (& $python -c $glProbe 2>$null | Select-Object -Last 1)
+    $ok = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $before
+    return @{ Ok = $ok; Version = $version }
+}
+$gl = Test-OpenGL
+$adapters = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)
+if ($gl.Ok) {
+    Say "OpenGL $($gl.Version): the 3D result viewer can run."
+} else {
+    Warn "OpenGL does not work on this computer (version found: $($gl.Version)): the 3D result viewer will not open."
+    Warn "Capture, the hand guide and the processing on the server do not need it; the results (.cfh) can be viewed on another computer."
+    foreach ($adapter in $adapters) {
+        $date = if ($adapter.DriverDate) { $adapter.DriverDate.ToString("yyyy-MM-dd") } else { "?" }
+        Warn "  graphics: $($adapter.Name) | driver $($adapter.DriverVersion) | dated $date"
+    }
+    if ($env:SESSIONNAME -like "RDP*") { Warn "  This is a Remote Desktop session: OpenGL is not available there. Work at the computer itself." }
+    if ($adapters | Where-Object { $_.Name -match "Basic Display|Basic Render|Remote Display" }) {
+        Warn "  Only the basic Windows display driver is installed: install the maker's graphics driver."
+    }
+    $names = ($adapters | ForEach-Object { $_.Name }) -join " "
+    if ($names -match "NVIDIA") { Warn "  Driver: https://www.nvidia.com/Download/index.aspx" }
+    if ($names -match "Intel")  { Warn "  Driver: https://www.intel.com/content/www/us/en/support/detect.html" }
+    if ($names -match "AMD|Radeon") { Warn "  Driver: https://www.amd.com/en/support" }
+    Warn "  (Installing a driver needs administrator rights and a restart; on a school computer ask the administrator.)"
+}
+
 # ---- ffmpeg and ffprobe (live picture, PC camera, checking the recordings) ----------------------------------------
 $ffmpegBin = Join-Path $tools "ffmpeg\bin"
 if (Test-Path $ffmpegBin) { $env:PATH = "$ffmpegBin;$env:PATH" }
