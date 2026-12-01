@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>HandCalib 촬영 가이드</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: one reading column (about 46rem) of numbered steps in shooting order; the camera-view stage and code blocks may run wider inside their own scroll containers. */
+:root {
+  --bg: #f3f6f8;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #586675;
+  --line: #d3dbe2;
+  --accent: #0d6b88;
+  --accent-soft: #dff0f5;
+  --good: #1c7a4c;
+  --bad: #b0392d;
+  --bad-soft: #f8e6e3;
+  --code-bg: #e9eef2;
+  --hand: #b4d3e0;
+  --font-display: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", "D2Coding", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --surface: #172029; --ink: #e5ecf2; --muted: #9aa8b5; --line: #2a3642;
+    --accent: #5fc2df; --accent-soft: #15313c; --good: #62cf97; --bad: #f08573; --bad-soft: #3a201d; --code-bg: #0b1116; --hand: #2f5869;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #172029; --ink: #e5ecf2; --muted: #9aa8b5; --line: #2a3642;
+  --accent: #5fc2df; --accent-soft: #15313c; --good: #62cf97; --bad: #f08573; --bad-soft: #3a201d; --code-bg: #0b1116; --hand: #2f5869;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 1rem; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 4rem;
+}
+.page { max-width: 46rem; margin-inline: auto; display: flex; flex-direction: column; gap: 3rem; }
+header.top { display: flex; flex-direction: column; gap: 0.75rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.25; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; line-height: 1.35; margin: 0; text-wrap: balance; display: flex; gap: 0.6rem; align-items: baseline; }
+h2 .num { font-family: var(--font-mono); font-weight: 500; font-size: 1rem; color: var(--accent); }
+h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin: 0; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.lead { font-size: 1.08rem; color: var(--ink); }
+.muted { color: var(--muted); font-size: 0.92rem; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ul, ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.35rem; }
+code, pre { font-family: var(--font-mono); font-size: 0.86rem; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+.scroll { overflow-x: auto; min-width: 0; }
+pre { background: var(--code-bg); margin: 0; padding: 1rem 1.1rem; border-radius: 8px; line-height: 1.6; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.codebox { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.codebox .bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.codebox .name { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+button { font-family: var(--font-body); font-size: 0.88rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.8rem; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button.bad-tab[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+
+.rules { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.4rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.rules ol { gap: 0.45rem; }
+.toc { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.1rem; padding: 0; list-style: none; font-size: 0.92rem; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.toc .num { font-family: var(--font-mono); color: var(--muted); margin-right: 0.3rem; }
+
+.why { border-left: 3px solid var(--accent); padding: 0.1rem 0 0.1rem 0.9rem; color: var(--muted); font-size: 0.92rem; }
+.warn { background: var(--bad-soft); border-radius: 8px; padding: 0.8rem 1rem; }
+.warn strong { color: var(--bad); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 500; color: var(--muted); white-space: nowrap; }
+td.mono, th.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.stage-wrap { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#handCanvas { display: block; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; }
+.stage-info { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; padding: 0.6rem 0.9rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.stage-info .readout { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip { font-size: 0.82rem; font-weight: 500; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.tabs .label { font-size: 0.82rem; color: var(--muted); margin-right: 0.2rem; }
+
+.motions { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.motion { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.motion .file { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); }
+.motion ul { font-size: 0.93rem; }
+
+.checks { list-style: none; padding: 0; gap: 0.5rem; }
+.checks label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+.checks input { margin-top: 0.45rem; accent-color: var(--accent); flex: none; }
+
+.board-panel { background: #ffffff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; display: flex; justify-content: center; }
+.board-panel svg { width: min(100%, 26rem); height: auto; display: block; }
+.board-panel:fullscreen { border: 0; border-radius: 0; align-items: center; padding: 0; }
+.board-panel:fullscreen svg { width: min(100vw, 100vh); height: min(100vw, 100vh); }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <span class="eyebrow">HandCalib · 데이터 수집</span>
+  <h1>손 영상 촬영 가이드</h1>
+  <p class="lead">손을 찍은 영상만으로 카메라의 초점거리 f를 추정하는 연구에 쓸 데이터를 모읍니다. 한 번의 촬영 묶음(세션)은 카메라 설정 하나, 참값을 재는 체커보드 영상 2개, 손 영상 8개로 이루어집니다.</p>
+  <ol class="toc">
+    <li><a href="#rules"><span class="num">0</span>핵심 규칙</a></li>
+    <li><a href="#session"><span class="num">1</span>세션 순서</a></li>
+    <li><a href="#camera"><span class="num">2</span>카메라 설정</a></li>
+    <li><a href="#board"><span class="num">3</span>체커보드로 참값 재기</a></li>
+    <li><a href="#hand"><span class="num">4</span>손 영상 공통 규약</a></li>
+    <li><a href="#motions"><span class="num">5</span>동작 4가지</a></li>
+    <li><a href="#files"><span class="num">6</span>폴더와 파일명</a></li>
+    <li><a href="#code"><span class="num">7</span>calibrator.py</a></li>
+    <li><a href="#check"><span class="num">8</span>제출 전 점검</a></li>
+  </ol>
+</header>
+
+<section id="rules">
+  <div class="rules">
+    <h3>핵심 규칙 8가지</h3>
+    <ol>
+      <li><strong>오른손 하나만</strong> 찍습니다. 손바닥이 카메라를 향합니다.</li>
+      <li><strong>정면 자세에서 시작</strong>하고, 기울기는 <strong>45°까지만</strong> 줍니다.</li>
+      <li><strong>천천히</strong> 움직입니다. 한쪽으로 기울였다가 정면으로 돌아오는 데 3초 이상 씁니다.</li>
+      <li>영상 하나는 <strong>20초 이상</strong> 찍습니다.</li>
+      <li>손목부터 손끝까지 <strong>항상 화면 안</strong>에 둡니다. 손 길이는 화면 짧은 변의 1/3 이상입니다.</li>
+      <li>카메라는 <strong>고정</strong>합니다. 줌, 초점, 노출을 잠그고 손떨림 보정을 끕니다.</li>
+      <li>카메라 설정을 바꿀 때마다 <strong>체커보드를 다시</strong> 찍습니다.</li>
+      <li><strong>원본 파일 그대로</strong> 제출합니다. 메신저로 보내거나 편집한 파일은 쓸 수 없습니다.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="session">
+  <h2><span class="num">1</span>세션 순서</h2>
+  <p>세션은 "기기 하나 + 카메라 설정 하나"입니다. 설정이 하나라도 바뀌면 새 세션입니다. 한 세션은 아래 순서로 찍습니다.</p>
+  <ol>
+    <li>카메라를 거치대에 고정하고 설정을 잠급니다. (2장)</li>
+    <li>체커보드 영상을 찍습니다. <code>checkerboard_before</code> (3장)</li>
+    <li>손 영상을 찍습니다. 동작 4가지를 2번씩, 모두 8개입니다. (4장, 5장)</li>
+    <li>체커보드 영상을 한 번 더 찍습니다. <code>checkerboard_after</code></li>
+    <li>파일을 옮기고 이름을 바꾼 뒤 <code>session.json</code>을 씁니다. (6장)</li>
+    <li>calibrator.py로 참값을 재고 손 영상을 점검합니다. (7장, 8장)</li>
+  </ol>
+  <p class="muted">권장 분량은 한 사람당 기기 2대 이상, 기기마다 설정 3가지 이상으로 세션 6개 이상입니다.</p>
+</section>
+
+<section id="camera">
+  <h2><span class="num">2</span>카메라 설정</h2>
+  <p>이 연구는 f가 서로 다른 카메라에서 방법이 통하는지 봐야 합니다. 그래서 f가 넓게 퍼지도록 설정을 일부러 다양하게 잡습니다. f는 픽셀 단위라서 렌즈뿐 아니라 해상도에 따라서도 달라집니다.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>바꿀 것</th><th>예</th><th>f에 미치는 영향</th></tr></thead>
+      <tbody>
+        <tr><td>렌즈 배율</td><td class="mono">0.5x · 1x · 2x · 3x · 5x</td><td>배율이 클수록 f가 커집니다.</td></tr>
+        <tr><td>해상도</td><td class="mono">720p · 1080p · 4K</td><td>같은 렌즈라면 4K의 f는 1080p의 약 2배입니다.</td></tr>
+        <tr><td>디지털 줌</td><td class="mono">1.5x · 2.5x</td><td>확대한 만큼 f가 커집니다. 세션 중에는 바꾸지 않습니다.</td></tr>
+        <tr><td>기기</td><td>여러 기종의 스마트폰, 태블릿, 노트북 웹캠, USB 웹캠, 미러리스</td><td>기기마다 센서와 렌즈가 달라 f가 다릅니다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="why">지금까지 잰 값은 1080p 기준으로 0.5x 렌즈가 약 880px, 1x 렌즈가 약 1550~1680px입니다. 이 범위 밖의 값이 많이 필요합니다.</p>
+  <h3>세션 동안 고정할 것</h3>
+  <ul>
+    <li><strong>줌</strong>: 세션을 시작한 뒤에는 건드리지 않습니다.</li>
+    <li><strong>초점과 노출</strong>: 화면을 길게 눌러 잠급니다(AE/AF 잠금). 초점이 바뀌면 f도 1% 안팎으로 달라집니다.</li>
+    <li><strong>손떨림 보정, 액션 모드, 시네마틱 모드, HDR</strong>: 모두 끕니다. 화면을 프레임마다 잘라 내거나 변형해서 f가 달라집니다.</li>
+    <li><strong>카메라 위치</strong>: 삼각대나 거치대에 고정합니다. 손에 들고 찍지 않습니다.</li>
+    <li><strong>방향</strong>: 가로로 찍습니다.</li>
+  </ul>
+  <h3>피할 것</h3>
+  <ul>
+    <li>직선이 휘어 보이는 카메라(어안 렌즈, 보정을 끈 액션캠)는 쓰지 않습니다. calibrator는 렌즈 왜곡이 없다고 가정합니다.</li>
+    <li>전면 카메라를 쓸 때는 "좌우 반전 저장"을 끕니다. 반전되면 오른손이 왼손으로 찍혀 처리되지 않습니다.</li>
+  </ul>
+</section>
+
+<section id="board">
+  <h2><span class="num">3</span>체커보드로 참값 재기</h2>
+  <p>손 영상의 결과를 평가하려면 그 카메라 설정의 실제 f를 알아야 합니다. 체커보드를 찍어 calibrator.py의 체커보드 모드로 잽니다.</p>
+  <h3>보드 준비</h3>
+  <ul>
+    <li>칸이 <strong>8×8</strong>인 보드를 씁니다. 내부 모서리는 7×7이고, calibrator의 기본값과 같습니다.</li>
+    <li>가장 쉬운 방법은 이 페이지 아래의 보드를 태블릿이나 모니터에 띄우는 것입니다. 화면은 평평하고 칸이 정확히 정사각형입니다.</li>
+    <li>인쇄해서 쓸 때는 딱딱한 판에 붙이고, 칸의 가로와 세로를 자로 재서 같은지 확인합니다.</li>
+  </ul>
+  <p class="why">칸이 정사각형이 아니면 참값이 틀어집니다. 앞선 실험에서는 가로가 3.5% 짧은 보드 때문에 f가 약 6% 크게 나왔습니다.</p>
+  <h3>촬영</h3>
+  <ul>
+    <li>손 영상과 <strong>같은 설정, 같은 거리</strong>에서 찍습니다. 설정을 잠근 상태 그대로입니다.</li>
+    <li>보드가 화면의 절반 이상을 차지하고, 보드 전체가 항상 화면 안에 있어야 합니다.</li>
+    <li>정면에서 시작해 위, 아래, 왼쪽, 오른쪽으로 30~45°씩 천천히 기울입니다.</li>
+    <li>20초 이상 찍습니다. 화면에 조명이 비쳐 칸이 하얗게 날아가지 않게 합니다.</li>
+    <li>세션의 처음과 끝에 한 번씩, 모두 2개를 찍습니다.</li>
+  </ul>
+  <h3>참값 계산과 저장</h3>
+  <div class="codebox">
+    <div class="bar"><span class="name">터미널 (세션 폴더에서 실행)</span><button type="button" data-copy="cmdBoard">복사</button></div>
+    <pre><code id="cmdBoard">python -c "from calibrator import Calibrator; print(Calibrator('checkerboard', (7, 7)).run('checkerboard_before.mov'))"</code></pre>
+  </div>
+  <ul>
+    <li>출력된 숫자가 f(픽셀)입니다. 모든 프레임에서 보드를 찾기 때문에 몇 분 걸릴 수 있습니다.</li>
+    <li><code>checkerboard_after</code>도 같은 방법으로 잽니다.</li>
+    <li>두 값을 <code>session.json</code>의 <code>f_before</code>, <code>f_after</code>에 적고, 평균을 <code>reference_f</code>에 적습니다.</li>
+    <li>두 값이 3% 넘게 다르면 세션 도중 설정이 바뀐 것입니다. 그 세션은 처음부터 다시 찍습니다.</li>
+  </ul>
+  <h3>화면에 띄울 체커보드</h3>
+  <div class="tabs"><button type="button" id="boardFull">전체 화면으로 보기</button><span class="muted">태블릿에서 열고 화면 밝기를 중간으로 맞춥니다.</span></div>
+  <div class="board-panel" id="boardPanel">
+    <svg id="boardSvg" viewBox="0 0 10 10" role="img" aria-label="8×8 체커보드"></svg>
+  </div>
+</section>
+
+<section id="hand">
+  <h2><span class="num">4</span>손 영상 공통 규약</h2>
+  <p>모든 동작에 똑같이 적용합니다. 아래 화면에서 올바른 동작과 잘못된 예를 바꿔 가며 볼 수 있습니다. 네모는 카메라에 찍히는 화면입니다.</p>
+
+  <div class="stage-wrap">
+    <div class="tabs" role="group" aria-label="올바른 동작">
+      <span class="label">동작</span>
+      <button type="button" data-mode="twinkle" aria-pressed="true">반짝반짝</button>
+      <button type="button" data-mode="nod" aria-pressed="false">끄덕끄덕</button>
+      <button type="button" data-mode="circle" aria-pressed="false">접시 돌리기</button>
+      <button type="button" data-mode="mix" aria-pressed="false">섞기</button>
+    </div>
+    <div class="tabs" role="group" aria-label="잘못된 예">
+      <span class="label">잘못된 예</span>
+      <button type="button" class="bad-tab" data-mode="fast" aria-pressed="false">너무 빠름</button>
+      <button type="button" class="bad-tab" data-mode="edge" aria-pressed="false">옆으로 섬</button>
+      <button type="button" class="bad-tab" data-mode="out" aria-pressed="false">화면 이탈</button>
+      <button type="button" class="bad-tab" data-mode="far" aria-pressed="false">너무 멂</button>
+    </div>
+    <div class="stage">
+      <canvas id="handCanvas" width="960" height="540" aria-label="손 모형이 카메라 화면 안에서 움직이는 애니메이션"></canvas>
+      <div class="stage-info">
+        <button type="button" id="playToggle">일시정지</button>
+        <span class="readout" id="timeReadout">0초 / 20초</span>
+        <span class="readout" id="tiltReadout">기울기 0°</span>
+        <span class="chip" id="verdict">정면</span>
+      </div>
+    </div>
+    <p class="muted" id="modeNote"></p>
+  </div>
+
+  <h3>손</h3>
+  <ul>
+    <li><strong>오른손만</strong> 화면에 넣습니다. 왼손, 다른 사람의 손, 얼굴이 들어오지 않게 합니다. calibrator는 오른손 관절만 읽습니다.</li>
+    <li>손가락을 자연스럽게 펴고, <strong>찍는 동안 손가락 모양을 바꾸지 않습니다.</strong> 엄지를 접거나 손가락을 오므리지 않습니다.</li>
+    <li>손바닥이 카메라를 향합니다. 손은 공중에 들고, 책상에 붙이지 않습니다.</li>
+  </ul>
+  <h3>자세와 기울기</h3>
+  <ul>
+    <li>손바닥이 카메라와 마주 보는 <strong>정면 자세</strong>로 2초 멈췄다가 시작합니다. 동작 사이사이에도 정면을 지나갑니다.</li>
+    <li>기울기는 <strong>최대 45°</strong>입니다. 손이 얇은 선처럼 보일 만큼 돌리면 관절 검출이 깨집니다.</li>
+  </ul>
+  <p class="why">정면에 가까운 프레임이 없던 영상은 50개 중 9개만 오차 10% 안에 들었습니다. 있던 영상은 66개 중 33개였습니다.</p>
+  <h3>속도와 길이</h3>
+  <ul>
+    <li>한쪽으로 기울였다가 정면으로 돌아오는 데 <strong>3초 이상</strong> 씁니다. 화면에서 손이 조금이라도 흐려 보이면 너무 빠른 것입니다.</li>
+    <li>영상 하나는 <strong>20초 이상</strong>입니다. 왕복 동작을 3번 이상 반복합니다.</li>
+  </ul>
+  <p class="why">잘 된 영상은 손이 프레임마다 손 길이의 1% 정도씩 움직였습니다. 빠르게 흔든 영상은 20%씩 움직였고 대부분 실패했습니다.</p>
+  <h3>화면 안에서의 위치와 크기</h3>
+  <ul>
+    <li>손목부터 손끝까지 <strong>항상 화면 안</strong>에 있어야 합니다. 가장자리에 손가락 한 마디 정도 여유를 둡니다.</li>
+    <li>손 길이가 화면 <strong>짧은 변의 1/3에서 1/2</strong> 사이가 되도록 카메라와의 거리를 맞춥니다. 거리를 잴 필요는 없고, 화면에 보이는 크기로 판단합니다.</li>
+    <li>손은 화면 가운데 근처에 둡니다.</li>
+  </ul>
+  <p class="why">손이 작게 찍힌 영상은 크게 찍힌 영상보다 오차가 2배 넘게 컸습니다.</p>
+  <h3>환경</h3>
+  <ul>
+    <li>밝은 곳에서 찍습니다. 어두우면 셔터가 느려져 천천히 움직여도 흐려집니다.</li>
+    <li>창문이나 조명을 등지지 않습니다. 배경은 단순할수록 좋습니다.</li>
+  </ul>
+</section>
+
+<section id="motions">
+  <h2><span class="num">5</span>동작 4가지</h2>
+  <p>세션마다 네 동작을 2번씩 찍습니다. 위 화면의 "동작" 버튼으로 각 동작을 볼 수 있습니다.</p>
+  <div class="motions">
+    <div class="motion">
+      <span class="file">hand_twinkle_01, _02</span>
+      <h3>반짝반짝</h3>
+      <ul>
+        <li>"반짝반짝 작은 별" 손동작을 아주 느리게 합니다.</li>
+        <li>팔뚝을 축으로 손바닥을 왼쪽, 오른쪽으로 번갈아 돌립니다.</li>
+        <li>왼쪽 45° → 정면 → 오른쪽 45° → 정면이 한 번이고 6초쯤 걸립니다. 3번 이상 합니다.</li>
+      </ul>
+    </div>
+    <div class="motion">
+      <span class="file">hand_nod_01, _02</span>
+      <h3>끄덕끄덕</h3>
+      <ul>
+        <li>손끝을 카메라 쪽으로 숙였다가 뒤로 젖힙니다.</li>
+        <li>손목만으로는 뒤로 잘 안 젖혀지므로 팔 전체를 같이 움직입니다.</li>
+        <li>숙이기 40° → 정면 → 젖히기 40° → 정면이 한 번이고 6초쯤 걸립니다. 3번 이상 합니다.</li>
+      </ul>
+    </div>
+    <div class="motion">
+      <span class="file">hand_circle_01, _02</span>
+      <h3>접시 돌리기</h3>
+      <ul>
+        <li>손바닥에 접시를 올리고 흔들리게 하듯, 기울어진 방향이 원을 그리게 합니다.</li>
+        <li>30° 정도 기울인 채로 위 → 오른쪽 → 아래 → 왼쪽 순서로 방향을 돌립니다.</li>
+        <li>한 바퀴에 7초쯤 걸립니다. 정면에서 시작해 3바퀴 돌고 정면으로 끝냅니다.</li>
+      </ul>
+    </div>
+    <div class="motion">
+      <span class="file">hand_mix_01, _02</span>
+      <h3>섞기</h3>
+      <ul>
+        <li>한 영상 안에서 반짝반짝 1번, 끄덕끄덕 1번, 접시 돌리기 1바퀴를 이어서 합니다.</li>
+        <li>동작이 바뀔 때마다 정면에서 잠깐 멈춥니다.</li>
+        <li>전체 20초 이상이 되도록 한 번 더 반복해도 됩니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warn"><strong>하지 않는 동작</strong>: 손을 흔드는 인사, 주먹 쥐었다 펴기, 손가락 접기, 책상에 손을 붙이고 돌리기. 손 모양이 변하거나 정면 자세가 나오지 않습니다.</div>
+</section>
+
+<section id="files">
+  <h2><span class="num">6</span>폴더와 파일명</h2>
+  <div class="scroll">
+<pre><code>handcalib_data/
+├── s01_20261120_iphone13_1x_1080p/      세션 폴더
+│   ├── session.json                     메타파일
+│   ├── checkerboard_before.mov
+│   ├── checkerboard_after.mov
+│   ├── hand_twinkle_01.mov
+│   ├── hand_twinkle_02.mov
+│   ├── hand_nod_01.mov
+│   ├── hand_nod_02.mov
+│   ├── hand_circle_01.mov
+│   ├── hand_circle_02.mov
+│   ├── hand_mix_01.mov
+│   └── hand_mix_02.mov
+├── s01_20261120_iphone13_3x_4k/
+│   └── ...
+└── s02_20261121_galaxys23_05x_1080p/
+    └── ...</code></pre>
+  </div>
+  <h3>이름 규칙</h3>
+  <ul>
+    <li><strong>세션 폴더</strong>: <code>수집자_날짜_기기_렌즈_해상도</code>. 예: <code>s02_20261121_galaxys23_05x_1080p</code>, <code>s03_20261122_webcamc920_1x_720p</code>. 수집자 ID(<code>s01</code>, <code>s02</code> …)는 지도교수가 배정합니다. 디지털 줌은 끝에 붙입니다. 예: <code>..._1x_1080p_zoom15</code></li>
+    <li><strong>손 영상</strong>: <code>hand_동작_번호</code>. 동작은 <code>twinkle</code>, <code>nod</code>, <code>circle</code>, <code>mix</code> 중 하나이고 번호는 두 자리입니다.</li>
+    <li><strong>체커보드 영상</strong>: <code>checkerboard_before</code>, <code>checkerboard_after</code></li>
+    <li>영문 소문자, 숫자, 밑줄만 씁니다. 한글, 공백, 괄호, "복사본"은 쓰지 않습니다.</li>
+    <li>확장자는 카메라가 만든 그대로 둡니다(<code>.mov</code>, <code>.mp4</code>).</li>
+    <li>규약을 어겨 다시 찍을 때는 잘못 찍은 파일을 지우고 같은 이름으로 저장합니다.</li>
+  </ul>
+  <h3>메타파일 session.json</h3>
+  <div class="codebox">
+    <div class="bar"><span class="name">session.json (숫자는 예시)</span><button type="button" data-copy="metaJson">복사</button></div>
+    <pre><code id="metaJson">{
+  "collector": "s01",
+  "date": "2026-11-20",
+  "device": "iPhone 13",
+  "camera": "rear",
+  "lens": "1x",
+  "digital_zoom": 1.0,
+  "resolution": [1920, 1080],
+  "fps": 30,
+  "stabilization": "off",
+  "focus_exposure_locked": true,
+  "checkerboard": {
+    "squares": [8, 8],
+    "inner_corners": [7, 7],
+    "shown_on": "tablet screen",
+    "f_before": 1672.4,
+    "f_after": 1668.9
+  },
+  "reference_f": 1670.7,
+  "videos": [
+    {"file": "hand_twinkle_01.mov", "motion": "twinkle", "f": 1655, "note": ""},
+    {"file": "hand_twinkle_02.mov", "motion": "twinkle", "f": 1702, "note": ""},
+    {"file": "hand_nod_01.mov", "motion": "nod", "f": 1590, "note": "배경에 모니터가 보임"}
+  ],
+  "notes": "실내 형광등, 흰 벽 배경"
+}</code></pre>
+  </div>
+  <ul>
+    <li><code>collector</code>는 세션 폴더 이름 맨 앞의 수집자 ID와 같습니다.</li>
+    <li><code>videos</code>에는 세션의 손 영상을 모두 적습니다. <code>f</code>는 8장의 점검에서 나온 값입니다.</li>
+    <li><code>note</code>에는 참고할 점을 적습니다. 없으면 비워 둡니다.</li>
+  </ul>
+  <h3>파일 옮기기</h3>
+  <ul>
+    <li>케이블, AirDrop, 클라우드의 "원본 화질"로 옮깁니다.</li>
+    <li>카카오톡 같은 메신저로 보내면 해상도가 줄어 f가 달라집니다. 그런 파일은 쓸 수 없습니다.</li>
+    <li>자르기, 회전, 필터, 재인코딩을 하지 않습니다.</li>
+  </ul>
+</section>
+
+<section id="code">
+  <h2><span class="num">7</span>calibrator.py</h2>
+  <p>참값 측정과 영상 점검에 쓰는 프로그램입니다. 아래 코드를 <code>calibrator.py</code>라는 이름으로 저장합니다.</p>
+  <h3>설치</h3>
+  <div class="codebox">
+    <div class="bar"><span class="name">터미널</span><button type="button" data-copy="cmdInstall">복사</button></div>
+    <pre><code id="cmdInstall">pip install rtmlib onnxruntime opencv-python numpy</code></pre>
+  </div>
+  <ul>
+    <li>NVIDIA GPU가 있으면 <code>onnxruntime</code> 대신 <code>onnxruntime-gpu</code>를 설치합니다.</li>
+    <li>GPU가 없으면 코드의 <code>device="cuda"</code>를 <code>device="cpu"</code>로 바꿉니다. 영상 하나에 몇 분 걸립니다.</li>
+    <li>처음 실행할 때 손 검출 모델을 자동으로 내려받으므로 인터넷이 필요합니다.</li>
+    <li>확인된 환경: Python 3.8, rtmlib 0.0.15, onnxruntime-gpu 1.19.2, opencv-python 5.0.0, numpy 1.24.4</li>
+  </ul>
+  <h3>코드</h3>
+  <div class="codebox">
+    <div class="bar"><span class="name">calibrator.py</span><button type="button" data-copy="calibratorCode">복사</button></div>
+    <pre><code id="calibratorCode">import cv2
+import numpy as np
+from rtmlib import Wholebody
+
+FOCAL_ONLY = (cv2.CALIB_FIX_PRINCIPAL_POINT | cv2.CALIB_FIX_ASPECT_RATIO | cv2.CALIB_ZERO_TANGENT_DIST
+              | cv2.CALIB_FIX_K1 | cv2.CALIB_FIX_K2 | cv2.CALIB_FIX_K3)
+RIGHT_HAND = slice(112, 133)
+
+
+class Calibrator:
+    def __init__(self, target="hand", pattern_size=(7, 7)):
+        self.target = target
+        self.pattern_size = pattern_size
+        if self.target == "hand":
+            self.model = Wholebody(mode="performance", to_openpose=False, backend="onnxruntime", device="cuda")
+        self.reset()
+
+    def reset(self):
+        self.observations = []
+
+    def detect(self, frame):
+        if self.target == "checkerboard":
+            found, corners = cv2.findChessboardCornersSB(frame, self.pattern_size)
+            return corners.reshape(-1, 2) if found else None
+        keypoints, scores = self.model(frame)
+        points, confidence = keypoints[0, RIGHT_HAND], scores[0, RIGHT_HAND]
+        return points if confidence.min() &gt; 3 else None
+
+    def add(self, frame):
+        self.size = frame.shape[1::-1]
+        points = self.detect(frame)
+        if points is not None:
+            self.observations.append(points)
+
+    def template(self, points):
+        if self.target == "checkerboard":
+            flat = np.mgrid[0:self.pattern_size[0], 0:self.pattern_size[1]].T.reshape(-1, 2)
+        else:
+            shapes = points[..., 0] + 1j * points[..., 1]
+            shapes = shapes - shapes.mean(axis=1, keepdims=True)
+            scales = (shapes.conj() * shapes[0]).sum(axis=1) / (np.abs(shapes) ** 2).sum(axis=1)
+            mean = (scales[:, None] * shapes).mean(axis=0)
+            flat = np.c_[mean.real, mean.imag]
+        return np.float32(flat - flat.mean(axis=0))
+
+    def estimate(self):
+        points = np.float32(self.observations)
+        template = self.template(points)
+        scores = [np.hypot(*cv2.findHomography(template, p)[0][2, :2]) for p in points]
+        selected = np.flatnonzero(scores &gt; np.median(scores))
+
+        object_points = [np.float32(np.c_[template, np.zeros(len(template))])] * len(selected)
+        image_points = list(points[selected])
+        K = cv2.calibrateCamera(object_points, image_points, self.size, np.eye(3), None, flags=FOCAL_ONLY)[1]
+        return K[0, 0]
+
+    def run(self, source):
+        cap = cv2.VideoCapture(source)
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            self.add(frame)
+        cap.release()
+        return self.estimate()</code></pre>
+  </div>
+  <h3>사용법</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>하려는 일</th><th>코드</th></tr></thead>
+      <tbody>
+        <tr><td>체커보드 영상에서 참값 f</td><td class="mono">Calibrator("checkerboard", (7, 7)).run("checkerboard_before.mov")</td></tr>
+        <tr><td>손 영상에서 f 추정</td><td class="mono">Calibrator("hand").run("hand_twinkle_01.mov")</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>세션의 손 영상을 한꺼번에 점검하려면 아래 파일을 <code>calibrator.py</code> 옆에 저장하고 실행합니다.</p>
+  <div class="codebox">
+    <div class="bar"><span class="name">check_session.py</span><button type="button" data-copy="checkCode">복사</button></div>
+    <pre><code id="checkCode">import sys
+from pathlib import Path
+
+from calibrator import Calibrator
+
+session = Path(sys.argv[1])
+reference = float(sys.argv[2])
+hand = Calibrator("hand")
+for video in sorted(session.glob("hand_*")):
+    hand.reset()
+    f = hand.run(str(video))
+    print(f"{video.name}: f = {f:.0f}, error {100 * (f - reference) / reference:+.1f}%")</code></pre>
+  </div>
+  <div class="codebox">
+    <div class="bar"><span class="name">터미널 (세션 폴더 경로와 참값 f를 넣습니다)</span><button type="button" data-copy="cmdCheck">복사</button></div>
+    <pre><code id="cmdCheck">python check_session.py handcalib_data/s01_20261120_iphone13_1x_1080p 1670.7</code></pre>
+  </div>
+  <div class="scroll">
+<pre><code>hand_nod_01.mov: f = 1685, error +0.3%
+hand_twinkle_01.mov: f = 1669, error -0.6%</code></pre>
+  </div>
+  <p class="muted">위 출력은 기존 영상 2개로 실제 실행한 결과입니다(참값 1680).</p>
+</section>
+
+<section id="check">
+  <h2><span class="num">8</span>제출 전 점검</h2>
+  <div class="warn"><strong>오차가 크다는 이유로 영상을 지우거나 다시 찍지 않습니다.</strong> 지금 방법은 규약에 가까운 영상에서도 절반 정도만 오차 10% 안에 듭니다. 잘 나온 영상만 고르면 연구 결과가 왜곡됩니다. 다시 찍는 이유는 아래 규약 위반뿐입니다.</div>
+  <h3>영상마다 눈으로 확인</h3>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c1"><span>오른손 하나만 보이고, 손가락 모양이 처음부터 끝까지 같다.</span></label></li>
+    <li><label><input type="checkbox" id="c2"><span>정면 자세로 시작하고, 손이 선처럼 보이는 순간이 없다.</span></label></li>
+    <li><label><input type="checkbox" id="c3"><span>멈춰서 본 어느 장면에서도 손이 흐리지 않다.</span></label></li>
+    <li><label><input type="checkbox" id="c4"><span>손목부터 손끝까지 한 번도 화면 밖으로 나가지 않았다.</span></label></li>
+    <li><label><input type="checkbox" id="c5"><span>손 길이가 화면 짧은 변의 1/3 이상이다.</span></label></li>
+    <li><label><input type="checkbox" id="c6"><span>길이가 20초 이상이다.</span></label></li>
+  </ul>
+  <h3>세션마다 확인</h3>
+  <ul class="checks">
+    <li><label><input type="checkbox" id="c7"><span>체커보드 영상 2개의 f 차이가 3% 이내다.</span></label></li>
+    <li><label><input type="checkbox" id="c8"><span>손 영상이 8개이고 이름이 규칙과 같다.</span></label></li>
+    <li><label><input type="checkbox" id="c9"><span><code>session.json</code>의 모든 항목을 채웠다.</span></label></li>
+    <li><label><input type="checkbox" id="c10"><span>파일이 원본 그대로다(해상도가 촬영 설정과 같다).</span></label></li>
+    <li><label><input type="checkbox" id="c11"><span>영상에 얼굴이나 다른 사람이 찍히지 않았다.</span></label></li>
+  </ul>
+  <h3>다시 찍는 경우</h3>
+  <ul>
+    <li>위 "영상마다 눈으로 확인" 항목 중 하나라도 어긴 영상</li>
+    <li>calibrator.py가 오류로 끝나는 영상(손이 거의 검출되지 않은 것입니다)</li>
+    <li>체커보드 두 값이 3% 넘게 다른 세션(세션 전체)</li>
+  </ul>
+  <p>잘못 찍은 영상은 지우고, 다시 찍은 영상에 같은 이름을 붙입니다. 제출하는 폴더에는 규약을 지킨 영상만 남깁니다.</p>
+</section>
+
+<footer>HandCalib 데이터 수집 규약 · 2026-11-14 작성. 규약의 수치(20초, 45°, 3%, 세션 수)는 지금까지의 실험을 바탕으로 정한 권장값이며 지도교수의 안내에 따라 바뀔 수 있습니다.</footer>
+
+</div>
+
+<script>
+(function () {
+  // Checkerboard: 8x8 squares inside a one-square white margin.
+  var svg = document.getElementById("boardSvg");
+  var parts = ['<rect x="0" y="0" width="10" height="10" fill="#ffffff"/>'];
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+    if ((r + c) % 2 === 0) parts.push('<rect x="' + (c + 1) + '" y="' + (r + 1) + '" width="1" height="1" fill="#000000"/>');
+  }
+  svg.innerHTML = parts.join("");
+  document.getElementById("boardFull").addEventListener("click", function () {
+    var panel = document.getElementById("boardPanel");
+    if (panel.requestFullscreen) panel.requestFullscreen().catch(function () {});
+  });
+
+  // Copy buttons.
+  document.querySelectorAll("button[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var node = document.getElementById(button.getAttribute("data-copy"));
+      var done = function () { button.textContent = "복사됨"; setTimeout(function () { button.textContent = "복사"; }, 1500); };
+      var select = function () {
+        var range = document.createRange();
+        range.selectNodeContents(node);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = "선택됨 (Ctrl+C)";
+        setTimeout(function () { button.textContent = "복사"; }, 2500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(node.textContent).then(done, select);
+      else select();
+    });
+  });
+
+  // Hand model: 21 joints of a flat right hand, palm toward the camera (x right, y down).
+  var P = [[0.026,1.0],[0.219,0.788],[0.456,0.552],[0.532,0.316],[0.544,0.065],[0.186,0.16],[0.133,-0.147],[0.103,-0.365],[0.045,-0.561],
+           [-0.017,0.147],[-0.041,-0.19],[-0.069,-0.448],[-0.097,-0.644],[-0.164,0.193],[-0.179,-0.107],[-0.201,-0.319],[-0.204,-0.524],
+           [-0.333,0.304],[-0.32,0.08],[-0.32,-0.07],[-0.299,-0.23]];
+  var FINGERS = [[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]];
+  var PALM = [0,1,5,9,13,17];
+  var DEG = Math.PI / 180, LOOP = 20, HOLD = 2;
+
+  var NOTES = {
+    twinkle: "반짝반짝: 팔뚝을 축으로 좌우 45°까지. 한 번 왕복에 6초.",
+    nod: "끄덕끄덕: 손끝을 카메라 쪽으로 숙였다가 뒤로 젖히기. 한 번 왕복에 6초.",
+    circle: "접시 돌리기: 30° 기울인 채 기울어진 방향을 한 바퀴씩 돌리기.",
+    mix: "섞기: 반짝반짝 → 끄덕끄덕 → 접시 돌리기를 정면을 거쳐 이어서.",
+    fast: "잘못된 예: 너무 빠르면 프레임마다 손이 흐려져 관절 위치가 틀어집니다.",
+    edge: "잘못된 예: 손이 옆으로 서면 관절이 겹쳐 검출이 깨집니다. 45°에서 멈춥니다.",
+    out: "잘못된 예: 손가락이 화면 밖으로 나가면 그 프레임은 쓸 수 없습니다.",
+    far: "잘못된 예: 손이 화면 짧은 변의 1/3보다 작으면 오차가 크게 늘어납니다."
+  };
+  var BAD = { fast: "너무 빠름", edge: "옆으로 섬", out: "화면 이탈", far: "손이 너무 작음" };
+
+  function pose(mode, t) {
+    t = ((t % LOOP) + LOOP) % LOOP;
+    var m = Math.max(0, t - HOLD), rx = 0, ry = 0, tx = 0, scale = 1;
+    var wave = function (period) { return Math.sin(2 * Math.PI * m / period); };
+    if (mode === "twinkle") ry = 45 * wave(6);
+    else if (mode === "nod") rx = 40 * wave(6);
+    else if (mode === "circle") {
+      var tilt = 30 * Math.min(1, m / 1.5, (LOOP - HOLD - m) / 1.5), phi = 2 * Math.PI * m / 6;
+      rx = tilt * Math.cos(phi); ry = tilt * Math.sin(phi);
+    } else if (mode === "mix") {
+      if (m < 6) ry = 45 * wave(6);
+      else if (m < 12) rx = 40 * Math.sin(2 * Math.PI * (m - 6) / 6);
+      else { var u = m - 12, k = 30 * Math.min(1, u / 1, (6 - u) / 1), a = 2 * Math.PI * u / 6; rx = k * Math.cos(a); ry = k * Math.sin(a); }
+    } else if (mode === "fast") ry = 45 * Math.sin(2 * Math.PI * t / 0.7);
+    else if (mode === "edge") ry = 88 * wave(6);
+    else if (mode === "out") { ry = 45 * wave(6); tx = 1.15 * Math.sin(2 * Math.PI * t / 8); }
+    else if (mode === "far") { ry = 45 * wave(6); scale = 0.33; }
+    return { rx: rx * DEG, ry: ry * DEG, tx: tx, scale: scale };
+  }
+
+  var canvas = document.getElementById("handCanvas"), ctx = canvas.getContext("2d");
+  var mode = "twinkle", time = 0, playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches, last = null;
+  if (!playing) time = 3.5;
+
+  function project(p, w, h) {
+    var unit = h * 0.26 * p.scale, D = 3.2, pts = [];
+    var cx = Math.cos(p.rx), sx = Math.sin(p.rx), cy = Math.cos(p.ry), sy = Math.sin(p.ry);
+    for (var i = 0; i < P.length; i++) {
+      var x = P[i][0], y = P[i][1] - 0.18;
+      var y1 = y * cx, z1 = y * sx;
+      var x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;
+      var d = D / (D + z2);
+      pts.push([w / 2 + p.tx * h * 0.75 + unit * x2 * d, h / 2 + unit * y1 * d]);
+    }
+    return pts;
+  }
+
+  function draw() {
+    var style = getComputedStyle(document.documentElement);
+    var color = function (name) { return style.getPropertyValue(name).trim(); };
+    var rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+    var w = Math.max(1, Math.round(rect.width * ratio)), h = Math.max(1, Math.round(rect.height * ratio));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    var bad = BAD.hasOwnProperty(mode), p = pose(mode, time);
+    var tilt = Math.acos(Math.max(-1, Math.min(1, Math.cos(p.rx) * Math.cos(p.ry)))) / DEG;
+    ctx.fillStyle = color("--surface"); ctx.fillRect(0, 0, w, h);
+
+    var pad = h * 0.07, fw = w - 2 * pad, fh = h - 2 * pad;
+    ctx.fillStyle = color("--code-bg"); ctx.fillRect(pad, pad, fw, fh);
+
+    var ghosts = mode === "fast" ? 5 : 0;
+    for (var g = ghosts; g >= 0; g--) {
+      var q = g === 0 ? p : pose(mode, time - g * 0.035);
+      var pts = project(q, w, h);
+      ctx.globalAlpha = g === 0 ? (ghosts ? 0.55 : 1) : 0.16;
+      var flesh = h * 0.045 * q.scale;
+      ctx.fillStyle = color("--hand"); ctx.strokeStyle = color("--hand"); ctx.lineWidth = flesh; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      PALM.forEach(function (j, n) { n ? ctx.lineTo(pts[j][0], pts[j][1]) : ctx.moveTo(pts[j][0], pts[j][1]); });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      FINGERS.forEach(function (chain) {
+        ctx.beginPath();
+        chain.slice(1).forEach(function (j, n) { n ? ctx.lineTo(pts[j][0], pts[j][1]) : ctx.moveTo(pts[j][0], pts[j][1]); });
+        ctx.stroke();
+      });
+      ctx.strokeStyle = color("--ink"); ctx.lineWidth = Math.max(1.5, h * 0.006 * q.scale);
+      FINGERS.forEach(function (chain) {
+        ctx.beginPath();
+        chain.forEach(function (j, n) { n ? ctx.lineTo(pts[j][0], pts[j][1]) : ctx.moveTo(pts[j][0], pts[j][1]); });
+        ctx.stroke();
+      });
+      ctx.fillStyle = color("--accent");
+      pts.forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], Math.max(2, h * 0.009 * q.scale), 0, 2 * Math.PI); ctx.fill(); });
+    }
+    ctx.globalAlpha = 1;
+
+    // Everything outside the camera frame is dimmed.
+    ctx.fillStyle = color("--surface"); ctx.globalAlpha = 0.78;
+    ctx.fillRect(0, 0, w, pad); ctx.fillRect(0, h - pad, w, pad); ctx.fillRect(0, pad, pad, fh); ctx.fillRect(w - pad, pad, pad, fh);
+    ctx.globalAlpha = 1;
+
+    var now = project(p, w, h), outside = now.some(function (pt) { return pt[0] < pad || pt[0] > w - pad || pt[1] < pad || pt[1] > h - pad; });
+    var problem = (mode === "fast") || (mode === "far") || (mode === "edge" && tilt > 55) || (mode === "out" && outside);
+    ctx.strokeStyle = problem ? color("--bad") : color("--muted"); ctx.lineWidth = Math.max(2, h * 0.006);
+    ctx.strokeRect(pad, pad, fw, fh);
+
+    // 20-second bar with the 2-second frontal hold marked.
+    var by = h - pad * 0.5, bx = pad, bw = fw;
+    ctx.strokeStyle = color("--line"); ctx.lineWidth = Math.max(2, h * 0.008); ctx.lineCap = "butt";
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.stroke();
+    ctx.strokeStyle = bad ? color("--bad") : color("--accent");
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw * (time % LOOP) / LOOP, by); ctx.stroke();
+    ctx.strokeStyle = color("--muted"); ctx.lineWidth = Math.max(1, h * 0.004);
+    ctx.beginPath(); ctx.moveTo(bx + bw * HOLD / LOOP, by - pad * 0.25); ctx.lineTo(bx + bw * HOLD / LOOP, by + pad * 0.25); ctx.stroke();
+
+    document.getElementById("timeReadout").textContent = Math.floor(time % LOOP) + "초 / " + LOOP + "초";
+    document.getElementById("tiltReadout").textContent = "기울기 " + Math.round(tilt) + "°";
+    var verdict = document.getElementById("verdict");
+    if (problem) { verdict.textContent = BAD[mode]; verdict.className = "chip bad"; }
+    else if (!bad && time % LOOP < HOLD) { verdict.textContent = "정면에서 2초 정지"; verdict.className = "chip"; }
+    else { verdict.textContent = tilt < 8 ? "정면" : "기울임"; verdict.className = "chip"; }
+  }
+
+  function frame(stamp) {
+    if (playing) {
+      if (last !== null) time += Math.min(0.1, (stamp - last) / 1000);
+      last = stamp;
+      draw();
+      requestAnimationFrame(frame);
+    }
+  }
+  function setPlaying(value) {
+    playing = value; last = null;
+    document.getElementById("playToggle").textContent = playing ? "일시정지" : "재생";
+    if (playing) requestAnimationFrame(frame); else draw();
+  }
+  document.getElementById("playToggle").addEventListener("click", function () { setPlaying(!playing); });
+  document.querySelectorAll("button[data-mode]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      mode = button.getAttribute("data-mode"); time = playing ? 0 : 3.5;
+      document.querySelectorAll("button[data-mode]").forEach(function (other) { other.setAttribute("aria-pressed", other === button ? "true" : "false"); });
+      document.getElementById("modeNote").textContent = NOTES[mode];
+      draw();
+    });
+  });
+  document.getElementById("modeNote").textContent = NOTES[mode];
+  window.addEventListener("resize", draw);
+  setPlaying(playing);
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -5,5 +5,8 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+# the client program's private environment and the tools run_client.ps1 downloads (ffmpeg)
+.venv_client/
+.tools/
 # Local runtime settings
 Ultralytics/

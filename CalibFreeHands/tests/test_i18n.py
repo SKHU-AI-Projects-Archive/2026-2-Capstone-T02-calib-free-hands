@@ -23,6 +23,7 @@ def shell(tmp_path, qapp):
                       camera_factory=FakeCamera)
     yield window
     window.capture._clock.stop()
+    window.capture._guide_clock.stop()
     window.close()
 
 
@@ -53,13 +54,47 @@ def test_switching_to_korean_and_back_translates_both_pages(shell):
     assert shell.processing.settings.get("language") == "ko"
     assert process.start_button.text() == "처리 시작" and process.open_button.text() == "열기..."
     assert shell.tabs.tabText(0) == "촬영" and shell.tabs.tabText(1) == "처리"
-    assert capture.qr_button.text() == "폰 QR" and capture.radio_manual.text().startswith("직접 입력")
+    assert capture.qr_button.text() == "폰 QR"
+    assert capture.check_board.text() == "체커보드로 보정" and capture.check_hand.text() == "손으로 보정"
+    assert capture.session_edit.placeholderText() == "비우면: 날짜와 시간"
+    assert capture.step_board.caption.text() == "체커보드 영상" and capture.step_work.caption.text() == "작업 영상"
     assert capture.stream_chip.value.text() == "연결 안 됨" or capture.stream_chip.value.text() == "수신기 없음"
     assert process.progress.text() == "대기 중"
 
     switch(shell, "English")
     assert process.start_button.text() == "Start Processing" and shell.tabs.tabText(0) == "Capture"
     assert capture.qr_button.text() == "Phone QR" and process.progress.text() == "Waiting"
+    assert capture.check_board.text() == "Checkerboard calibration"
+
+
+def test_the_guide_texts_are_korean_and_every_guide_text_has_a_translation():
+    from calibfreehands.capture import guide as g
+
+    i18n.set_language("ko")
+    sources = [g.STEP_MESSAGE, g.GuideState().message, g.start_problem(None),
+               "That is your left hand: use the right hand", "That is the back of the hand: show the palm",
+               "Hold the right hand like the guide hand for 3 seconds: the recording starts by itself.",
+               "Today", "Yesterday", "Play", "Folder", "The file is gone", "Checkerboard video", "Hand video",
+               "Work video", "No recordings yet. The videos you shoot are listed here.", "Move the hand closer to the camera", "Move the hand further from the camera",
+               "Move the hand to the middle of the picture", "Turn the palm straight to the camera",
+               "Hold still", "The recording starts by itself", "Hold the hand still", f"Keep it as it is for {int(g.HOLD_SECONDS)} seconds",
+               "Good, keep it there", "Tilt about as much as the guide hand shows, slowly", "Done",
+               "Show your right hand again", "The hand has to stay in the picture",
+               "Place the hand like the guide hand, the whole hand in the picture",
+               "The recording is finished"]
+    assert [text for text in sources if i18n.tr(text) == text] == []
+    assert i18n.tr(g.STEP_MESSAGE) == "안내 손처럼 손을 기울이세요"
+    assert i18n.tr(g.start_problem(None)) == "오른손 손바닥을 카메라에 보여주세요"
+
+
+def test_estimate_messages_and_names_are_translated():
+    i18n.set_language("ko")
+    assert i18n.tr("Hand calibration: f = 880.58 px.") == "손으로 보정: f = 880.58 px."
+    assert i18n.tr("Work video saved (600 frames  ·  20.0 s  ·  0 gaps). Processing starts with 4 focal lengths:") \
+        .endswith("초점 거리 4개로 처리를 시작합니다:")
+    assert i18n.tr("The checkerboard was found in only 3 of 90 pictures. Record the checkerboard video again: "
+                   "show the whole board, large and tilted.").startswith("90장 중 3장에서만 체커보드가")
+    assert i18n.tr("Estimating: AnyCalib") == "추정 중: AnyCalib"
 
 
 def test_pc_camera_controls_and_messages_follow_the_language(shell):

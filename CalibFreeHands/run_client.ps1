@@ -1,0 +1,145 @@
+# The client program (the computer with the camera; no GPU needed). It checks what it needs and installs what is
+# missing, then starts. The first run downloads a few hundred MB (needs internet); later runs start at once.
+#
+#   .\run_client.ps1 -Server 192.168.0.10 -Token abc123      (address and token are remembered afterwards)
+#   .\run_client.ps1                                         (the program asks, or uses the remembered ones)
+#   .\run_client.ps1 -Server 192.168.0.10 -Token abc123 -Check   (only test the connection to the server)
+#   .\run_client.ps1 -SetupOnly                              (install / check, do not start)
+#   .\run_client.ps1 -Reinstall                              (install the packages again)
+#
+# What is checked: Python 3.10-3.12 (installed with winget if there is none), a private environment .venv_client
+# with the packages of requirements-client.txt (+ MediaPipe for the hand guide, optional), ffmpeg and ffprobe
+# (downloaded into .tools\ffmpeg when they are not on the PATH) and the MediaMTX receiver for the phone.
+# Nothing is installed system-wide except Python itself, and no administrator rights are needed.
+param([string]$Server = "", [string]$Token = "", [switch]$Check, [switch]$SetupOnly, [switch]$Reinstall)
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"   # (Invoke-WebRequest is very slow with its progress bar in Windows PowerShell)
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+
+$root = $PSScriptRoot
+$repo = Split-Path $root -Parent
+$venv = Join-Path $root ".venv_client"
+$python = Join-Path $venv "Scripts\python.exe"
+$requirements = Join-Path $root "requirements-client.txt"
+$tools = Join-Path $root ".tools"
+
+function Say([string]$text) { Write-Host "[client] $text" -ForegroundColor Cyan }
+function Warn([string]$text) { Write-Host "[client] $text" -ForegroundColor Yellow }
+function Stop-With([string]$text) { Write-Host "[client] ERROR: $text" -ForegroundColor Red; exit 1 }
+
+# ---- the repository: the capture page uses streaming_test\pc (receiver, phone link) -----------------------------
+if (-not (Test-Path (Join-Path $repo "streaming_test\pc\recorder_control.py"))) {
+    Stop-With "The folder streaming_test\pc next to CalibFreeHands is missing. Copy the whole repository, not only CalibFreeHands."
+}
+
+# ---- Python 3.10 - 3.12 (3.13 is too new for the packages) -------------------------------------------------------
+function Find-Python {
+    foreach ($version in "3.12", "3.11", "3.10") {
+        try {
+            $exe = (& py "-$version" -c "import sys; print(sys.executable)" 2>$null)
+            if ($LASTEXITCODE -eq 0 -and $exe) { return ([string]$exe).Trim() }
+        } catch { }
+    }
+    $candidates = @()
+    foreach ($name in "python", "python3") {
+        $command = Get-Command $name -ErrorAction SilentlyContinue
+        if ($command) { $candidates += $command.Source }
+    }
+    foreach ($version in "312", "311", "310") {
+        $candidates += (Join-Path $env:LOCALAPPDATA "Programs\Python\Python$version\python.exe")
+        $candidates += (Join-Path $env:ProgramFiles "Python$version\python.exe")
+    }
+    foreach ($candidate in $candidates) {
+        if (-not (Test-Path $candidate)) { continue }
+        try {
+            $version = (& $candidate -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null)
+            if ($version -in "3.10", "3.11", "3.12") { return $candidate }
+        } catch { }
+    }
+    return $null
+}
+
+if (-not (Test-Path $python) -or $Reinstall) {
+    $found = Find-Python
+    if (-not $found) {
+        $winget = Get-Command winget -ErrorAction SilentlyContinue
+        if (-not $winget) {
+            Stop-With "Python 3.10-3.12 was not found and winget is not available. Install Python 3.11 from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run this script again."
+        }
+        Say "Python 3.11 was not found: installing it with winget (for this user only) ..."
+        & winget install -e --id Python.Python.3.11 --scope user --silent --accept-package-agreements --accept-source-agreements
+        $found = Find-Python
+        if (-not $found) { Stop-With "Python was installed, but this window does not see it yet. Close this window and run the script again." }
+    }
+    if (-not (Test-Path $python)) {
+        Say "Creating the private environment .venv_client with $found ..."
+        & $found -m venv $venv
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $python)) { Stop-With "The environment could not be created." }
+    }
+}
+
+# ---- packages -----------------------------------------------------------------------------------------------------
+$stamp = Join-Path $venv ".requirements.sha256"
+# (a change in either list installs again)
+$wanted = (Get-FileHash $requirements -Algorithm SHA256).Hash + (Get-FileHash (Join-Path $root "requirements-client-guide.txt") -Algorithm SHA256).Hash
+$have = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() } else { "" }
+if ($Reinstall -or $have -ne $wanted) {
+    Say "Installing the packages (a few hundred MB, only the first time) ..."
+    & $python -m pip install --disable-pip-version-check --quiet -r $requirements
+    if ($LASTEXITCODE -ne 0) { Stop-With "pip could not install the packages. Is there an internet connection? Run again to retry." }
+    Set-Content -Path $stamp -Value $wanted
+    # the hand guide: optional, the program works without it (recording by hand)
+    Say "Installing MediaPipe for the hand guide ..."
+    & $python -m pip install --disable-pip-version-check --quiet -r (Join-Path $root "requirements-client-guide.txt")
+    if ($LASTEXITCODE -eq 0) {
+        & $python -m pip install --disable-pip-version-check --quiet --no-deps "mediapipe==0.10.21"   # (see the .txt)
+    }
+    if ($LASTEXITCODE -ne 0) { Warn "MediaPipe could not be installed: the hand guide will be off (recording by hand still works)." }
+}
+& $python -c "import PySide6.QtWidgets, pyqtgraph, OpenGL, yaml, segno, cv2, numpy" 2>$null
+if ($LASTEXITCODE -ne 0) { Stop-With "A package is missing or broken. Run: .\run_client.ps1 -Reinstall" }
+
+# ---- ffmpeg and ffprobe (live picture, PC camera, checking the recordings) ----------------------------------------
+$ffmpegBin = Join-Path $tools "ffmpeg\bin"
+if (Test-Path $ffmpegBin) { $env:PATH = "$ffmpegBin;$env:PATH" }
+if (-not ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -and (Get-Command ffprobe -ErrorAction SilentlyContinue))) {
+    Say "ffmpeg was not found: downloading it into .tools\ffmpeg (about 90 MB) ..."
+    $zip = Join-Path $env:TEMP "cfh-ffmpeg.zip"
+    $unpacked = Join-Path $tools "ffmpeg-unpack"
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
+        if (Test-Path $unpacked) { Remove-Item $unpacked -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $tools | Out-Null
+        Expand-Archive -Path $zip -DestinationPath $unpacked -Force
+        $bin = Get-ChildItem -Path $unpacked -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+        if (-not $bin) { throw "ffmpeg.exe is not in the download" }
+        if (Test-Path (Join-Path $tools "ffmpeg")) { Remove-Item (Join-Path $tools "ffmpeg") -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $ffmpegBin | Out-Null
+        Copy-Item (Join-Path $bin.DirectoryName "*.exe") $ffmpegBin
+        Remove-Item $unpacked -Recurse -Force
+        $env:PATH = "$ffmpegBin;$env:PATH"
+    } catch {
+        Warn "ffmpeg could not be downloaded ($($_.Exception.Message)). Install it (winget install Gyan.FFmpeg) and run again. Without it the live picture and the recording do not work."
+    } finally {
+        Remove-Item $zip -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# ---- the phone receiver (MediaMTX): downloaded once, the program would do it on its first start otherwise -----------
+$mediamtx = Join-Path $repo "streaming_test\pc\mediamtx.exe"
+if (-not (Test-Path $mediamtx)) {
+    Say "Downloading the phone receiver (MediaMTX) ..."
+    & $python -c "import sys, pathlib; pc = pathlib.Path(sys.argv[1]); sys.path.insert(0, str(pc)); import run_pc; run_pc.ensure_mediamtx(run_pc.load_config(pc / 'run_config.yaml'))" (Join-Path $repo "streaming_test\pc")
+    if ($LASTEXITCODE -ne 0) { Warn "The phone receiver could not be downloaded. The PC camera works without it; the phone needs it (internet once)." }
+}
+
+if ($SetupOnly) { Say "Everything is ready."; exit 0 }
+
+# ---- start --------------------------------------------------------------------------------------------------------
+$env:PYTHONPATH = Join-Path $root "src"
+$arguments = @("-m", "calibfreehands.client")
+if ($Server) { $arguments += @("--server", $Server) }
+if ($Token) { $arguments += @("--token", $Token) }
+if ($Check) { $arguments += "--check" }
+& $python @arguments
+exit $LASTEXITCODE

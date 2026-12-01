@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 from dataclasses import dataclass, replace
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
     QApplication, QFileDialog, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
     QHBoxLayout, QVBoxLayout, QWidget, QComboBox, QLineEdit, QDoubleSpinBox,
     QAbstractItemView, QGridLayout, QMessageBox, QInputDialog, QMenu, QToolButton, QSizePolicy, QStyle,
+    QProgressBar,
 )
 
 from calibfreehands.media import discover_media
@@ -46,6 +48,7 @@ from calibfreehands.pipeline.comparison import (
     _validate_configurations,
     process_comparison_session,
 )
+from calibfreehands.pipeline.media_job import process_media_to_bundles
 from calibfreehands.pipeline.provenance import sha256_file
 from calibfreehands.pipeline.result_bundle import ResultBundle, load_result_bundle, write_result_bundle
 from calibfreehands.app.media_picker import MediaOpenDialog
@@ -108,6 +111,28 @@ def _apply_color_scheme(app: QApplication, value: str) -> None:
         for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
             palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(tokens.idle))
     app.setPalette(palette)
+
+
+# Where each stage of one video lies on the 0-100 % bar: (start, share). The raw pose reconstruction is the long one.
+STAGE_SHARES = (
+    ("Preparing media", 0, 2), ("Hashing source media", 2, 4), ("Reading video", 6, 2),
+    ("Estimating focal", 8, 7), ("Reconstructing raw poses", 15, 75), ("Creating preview", 90, 5),
+    ("Saving comparison results", 95, 5),
+)
+
+
+def overall_percent(stage: str, current: int, total: int) -> float | None:
+    """Percent (0-100) of the whole queue for a progress report, or None for a stage that is not known.
+    A report of a queue carries the position in front of the stage: ``2/3 video.mp4: Reconstructing ...``."""
+    position, count = 1, 1
+    match = re.match(r"^(\d+)/(\d+) .+?: (.+)$", stage, re.S)
+    if match:
+        position, count, stage = int(match[1]), max(1, int(match[2])), match[3]
+    for name, start, share in STAGE_SHARES:
+        if stage.startswith(name):
+            within = (start + share * min(1.0, current / max(1, total))) / 100.0
+            return 100.0 * ((position - 1) + within) / count
+    return None
 
 
 class _ProgressLabel(QLabel):
@@ -218,8 +243,11 @@ class MainWindow(QMainWindow):
     PATH_ROLE = Qt.ItemDataRole.UserRole
     STATE_ROLE = Qt.ItemDataRole.UserRole + 1
 
-    def __init__(self, settings: AppSettings | None = None) -> None:
+    def __init__(self, settings: AppSettings | None = None, remote=None) -> None:
         settings = settings or AppSettings()
+        # ``remote``: the client of a processing server (calibfreehands.remote.client). With it the heavy part of every
+        # run - the pose reconstruction - is done by the server and only the results come back; without it, here.
+        self.remote = remote
         app = QApplication.instance()
         if app is not None:
             apply_application_theme(app, settings.get("theme"))
@@ -258,6 +286,10 @@ class MainWindow(QMainWindow):
         self.cancel.setEnabled(False)
         self.cancel.clicked.connect(self._cancel_job)
         self.progress = _ProgressLabel("Waiting")
+        self.progress_bar = QProgressBar()  # the percentage of the whole run: it shows that something is happening
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)  # (a bar without a value shows nothing, not even 0 %)
+        self.progress_bar.setFormat("%p %")
         buttons = QHBoxLayout()
         buttons.addWidget(self.open_button)
         buttons.addWidget(self.remove_button)
@@ -383,6 +415,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(output_row)
         layout.addWidget(QLabel("Original AnyCalib/WiLoR backends use the configured runtime assets."))
         layout.addWidget(self.progress)
+        layout.addWidget(self.progress_bar)
         self.main_layout = layout
         container = QWidget()
         container.setLayout(layout)
@@ -1026,13 +1059,20 @@ class MainWindow(QMainWindow):
         self._add_paths([Path(path) for path in paths])
 
     def use_manual_focal(self, focal_px: float, name: str = "Manual focal") -> None:
-        """Process with one Manual Focal configuration: HandCalib's focal, or a value typed by the user."""
+        """Process with one Manual Focal configuration."""
+        self.use_focals([(name, focal_px)])
+
+    def use_focals(self, items) -> None:
+        """Process with one Manual Focal configuration per (name, focal in px): the result of every focal length is
+        computed and the viewer shows them next to each other (hand, checkerboard, AnyCalib, GeoCalib)."""
         reconstruction = self.configuration_rows[0].reconstruction.currentData()
         self._updating_controls = True
         try:
-            self._replace_configurations([PipelineConfiguration(
-                uuid.uuid4().hex, name, "checkerboard_reference", reconstruction, round(float(focal_px), 2)
-            )])
+            self._replace_configurations([
+                PipelineConfiguration(uuid.uuid4().hex, name, "checkerboard_reference", reconstruction,
+                                      round(float(focal_px), 2))
+                for name, focal_px in items
+            ])
         finally:
             self._updating_controls = False
         self._model_or_processing_changed()
@@ -1151,6 +1191,7 @@ class MainWindow(QMainWindow):
                 if action == "skip":
                     self._skipped_existing = existing
         self._active_snapshot = snapshot
+        self.progress_bar.setValue(0)
         for index in range(self.queue.count()):
             self._set_queue_item_state(index, JobState.WAITING.value)
         job = ProcessingJob("queue", operation=lambda current_job: self._process_queue(current_job, snapshot))
@@ -1188,6 +1229,9 @@ class MainWindow(QMainWindow):
     def _on_job_update(self, event) -> None:
         stage = f" — {event.stage}" if event.stage else ""
         self.progress.setText(f"{event.state.value}{stage} ({event.current}/{event.total}, {event.progress:.0%})")
+        percent = overall_percent(event.stage or "", event.current, event.total)
+        if percent is not None:  # never backwards: a later stage of a queue starts higher than it ended
+            self.progress_bar.setValue(max(self.progress_bar.value(), int(percent)))
 
     def _on_queue_item_state(self, index: int, state: str, detail: str) -> None:
         self._set_queue_item_state(index, state, detail)
@@ -1209,6 +1253,7 @@ class MainWindow(QMainWindow):
         if not isinstance(result, BatchResult):
             self.progress.setText("Failed: queue processing returned no result")
             return
+        self.progress_bar.setValue(100)
         if result.failures:
             self.progress.setText(f"Completed with errors ({len(result.failures)} failed)")
             return
@@ -1241,9 +1286,6 @@ class MainWindow(QMainWindow):
         return extra
 
     def _process_media(self, input_path: Path, job=None, selection: ProcessingSnapshot | dict | None = None):
-        info = probe_media(input_path)
-        if info.width is None or info.height is None:
-            raise RuntimeError(f"Media dimensions are unavailable: {input_path.name}")
         root = Path(__file__).resolve().parents[4]
         if isinstance(selection, ProcessingSnapshot):
             configurations, preset_id = selection.configurations, selection.preset_id
@@ -1265,112 +1307,31 @@ class MainWindow(QMainWindow):
                 self.aggregation_combo.currentData(),
             )
             preserve_audio = bool(self.settings.get("preserve_audio"))
-        if job: job.report(1, 1, stage="Preparing media")
-        if job:
-            job.report(1, 1, stage="Hashing source media")
-        source_sha256 = sha256_file(input_path)
-        if job:
-            job.report(1, 1, stage="Reading video")
-        # Not decoded into memory: every processing pass decodes the video again, so a long take needs about
-        # one frame of RAM instead of ~6 MB per frame (a 20 s 1080p clip would take 3.7 GB).
-        frames = VideoFrameSource(input_path, info.width, info.height, info.frame_rate)
-        if job and job.cancelled:
-            raise InterruptedError("Queue processing cancelled while reading the video")
-        if not len(frames):
-            raise RuntimeError(f"No frames could be read from {input_path.name}")
-        destinations = []
-        reserved = set()
-        for configuration in configurations:
-            calibration = self.configuration.calibration_models[configuration.calibration_model_id]
-            reconstruction = self.configuration.reconstruction_models[configuration.reconstruction_model_id]
-            filename = result_filename(
-                input_path.stem, calibration.display_name, reconstruction.display_name,
-                configuration.reference_focal_px,
-            )
-            destination = choose_output_file(output_base, filename, collision_policy)
-            if destination is not None and destination in reserved:
-                index = 1
-                while (output_base / f"{Path(filename).stem}_{index}{Path(filename).suffix}") in reserved or (output_base / f"{Path(filename).stem}_{index}{Path(filename).suffix}").exists():
-                    index += 1
-                destination = output_base / f"{Path(filename).stem}_{index}{Path(filename).suffix}"
-            if destination is not None:
-                reserved.add(destination)
-            destinations.append(destination)
-        active_configurations = [configuration for configuration, destination in zip(configurations, destinations)
-                                 if destination is not None]
-        if not active_configurations:
+        queue_position = (selection.queue_paths.index(input_path) + 1, len(selection.queue_paths)) \
+            if isinstance(selection, ProcessingSnapshot) and input_path in selection.queue_paths else (1, 1)
+
+        def label(stage: str) -> str:
+            return f"{queue_position[0]}/{queue_position[1]} {input_path.name}: {stage}"
+
+        def report(current: int, total: int, stage: str) -> None:
             if job:
-                job.report(1, 1, stage="All result files skipped")
-            return (), None
-        settings = {
-            "sampling_mode": sampling_mode, "sample_count": sample_count, "aggregation": aggregation,
-            "preserve_audio": preserve_audio, "input_path": str(input_path), "preset_id": preset_id,
-            "fps": info.frame_rate or 30.0, "create_preview": False, "source_media_sha256": source_sha256,
-        }
-        def progress(stage, current, total):
-            if job:
-                position = selection.queue_paths.index(input_path) + 1 if isinstance(selection, ProcessingSnapshot) else 1
-                queue_total = len(selection.queue_paths) if isinstance(selection, ProcessingSnapshot) else 1
-                job.report(current, total, stage=f"{position}/{queue_total} {input_path.name}: {stage}")
-        bundle_paths = []
-        mano_hashes = {}
-        with tempfile.TemporaryDirectory(prefix="calibfreehands-") as working_directory:
-            working_directory = Path(working_directory)
-            session = process_comparison_session(
-                frames, active_configurations, self.configuration, root, working_directory, settings,
-                progress, lambda: bool(job and job.cancelled),
-            )
-            destination_by_id = {item.id: destination for item, destination in zip(configurations, destinations)}
-            for item in active_configurations:
-                if job and job.cancelled:
-                    raise InterruptedError("Queue processing cancelled while packaging results")
-                record = session.final_results[item.id]
-                run_path = working_directory / record["run_json"]
-                run_metadata = json.loads(run_path.read_text(encoding="utf-8"))
-                calibration = session.calibration_results[record["calibration_result_id"]]
-                pose = session.raw_pose_results[item.reconstruction_model_id]
-                mano_provenance = {}
-                for hand, asset_path in pose.get("mano_assets", {}).items():
-                    asset = Path(asset_path)
-                    if hand not in mano_hashes:
-                        mano_hashes[hand] = sha256_file(asset) if asset.is_file() else None
-                    mano_provenance[hand] = {"path": str(asset), "sha256": mano_hashes[hand]}
-                model_calibration = self.configuration.calibration_models[item.calibration_model_id]
-                model_reconstruction = self.configuration.reconstruction_models[item.reconstruction_model_id]
-                metadata = {
-                    "application_version": "0.1.0", "source_media_name": input_path.name,
-                    "source_media_path": str(input_path.resolve()), "source_media_sha256": source_sha256,
-                    "image_size": {"width": info.width, "height": info.height},
-                    "calibration_model_id": item.calibration_model_id,
-                    "calibration_display_name": model_calibration.display_name,
-                    "reconstruction_model_id": item.reconstruction_model_id,
-                    "reconstruction_display_name": model_reconstruction.display_name,
-                    "configuration_id": item.id, "configuration_name": item.name,
-                    "reference_configuration_id": session.reference_configuration_id,
-                    "focal_px": float(record["focal_px"]), "sampling_mode": sampling_mode,
-                    "sample_count": int(sample_count), "aggregation": aggregation,
-                    "coordinate_system": run_metadata.get("coordinate_system", "camera_space"),
-                    "unit": run_metadata.get("unit", "metre"),
-                    "principal_point_applied": run_metadata.get("applied_camera_parameters", {}).get("principal_point_applied", False),
-                    "distortion_applied": run_metadata.get("applied_camera_parameters", {}).get("distortion_applied", False),
-                    "calibration_provenance": calibration.get("metadata", {}),
-                    "reconstruction_checkpoint": pose.get("checkpoint"),
-                    "reconstruction_checkpoint_sha256": pose.get("checkpoint_sha256"),
-                    "mano_provenance": mano_provenance, "run_provenance": run_metadata,
-                }
-                destination = destination_by_id[item.id]
-                final_path = destination
-                if final_path.exists() and collision_policy != "overwrite":
-                    if collision_policy == "skip":
-                        continue
-                    if collision_policy == "auto_rename":
-                        final_path = choose_output_file(output_base, final_path.name, "auto_rename")
-                    else:
-                        raise FileExistsError(f"result appeared during processing; refusing to overwrite: {final_path}")
-                bundle_paths.append(write_result_bundle(working_directory / record["path"], metadata, final_path))
-                if job and job.cancelled:
-                    raise InterruptedError("Queue processing cancelled after atomically writing a result")
-        return tuple(bundle_paths), session
+                job.report(current, total, stage=stage)
+
+        options = dict(
+            preset_id=preset_id, output_base=output_base, collision_policy=collision_policy,
+            sampling_mode=sampling_mode, sample_count=sample_count, aggregation=aggregation,
+            preserve_audio=preserve_audio, report=report, cancelled=lambda: bool(job and job.cancelled),
+            stage_label=label,
+        )
+        if self.remote is not None:  # client program: the server does the heavy part (see calibfreehands.remote)
+            return self.remote.process_media(self.configuration, input_path, configurations, **options,
+                                             choose=choose_output_file)
+        # The patched-in names of this module are passed on, so that tests (and the window) keep one place to change.
+        return process_media_to_bundles(
+            self.configuration, root, input_path, configurations, **options,
+            runner=process_comparison_session, probe=probe_media, frame_source=VideoFrameSource,
+            choose=choose_output_file, hasher=sha256_file, bundle_writer=write_result_bundle,
+        )
 
     def _cancel_job(self) -> None:
         if self._job_thread is not None:

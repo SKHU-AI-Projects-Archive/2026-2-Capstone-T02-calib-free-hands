@@ -11,9 +11,16 @@ dependencies = ["numpy>=1.23"]
 [project.optional-dependencies]
 gui = ["PySide6>=6.6", "pyqtgraph>=0.14", "PyOpenGL>=3.1"]
 capture = ["PyYAML>=6", "segno>=1.6"]
+# the hand guide of the capture page; install with --no-deps (newer MediaPipe wants numpy 2, see README / Environments)
+guide = ["mediapipe==0.10.21"]
 media = ["imageio-ffmpeg>=0.6"]
 inference = ["chumpy>=0.70", "dill>=0.4", "ultralytics>=8.4"]
 test = ["pytest>=7"]
+
+# the two programs of the remote processing (the same as python -m calibfreehands.server / .client)
+[project.scripts]
+cfh-server = "calibfreehands.server.__main__:main"
+cfh-client = "calibfreehands.client.__main__:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

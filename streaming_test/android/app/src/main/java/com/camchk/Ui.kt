@@ -8,7 +8,7 @@ import android.widget.TextView
 /**
  * Small helpers for the screen. Colors and shapes live in res/values/colors.xml and res/drawable/;
  * the PC recorder window (pc/recorder_gui.py) uses the same palette and structure (header, state chips,
- * big timer, big start/stop button, message card), so keep the two in sync.
+ * big start/stop button, message card; no timer on the phone), so keep the two in sync.
  *
  * State colors: ok = streaming/start, rec = recording/stop/error, warn = connecting/locked, idle = nothing going on.
  */

@@ -1,0 +1,8 @@
+# The hand guide (MediaPipe) of the client; optional. MediaPipe itself is installed with --no-deps (run_client.ps1):
+# its own list of requirements would add opencv-contrib-python next to opencv-python and pull a numpy that is too new.
+# Only what the hand tracker really uses is listed here.
+absl-py
+flatbuffers
+attrs
+sounddevice
+protobuf==4.25.9

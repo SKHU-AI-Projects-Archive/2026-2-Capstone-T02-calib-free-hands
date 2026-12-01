@@ -12,9 +12,12 @@ class AppSettings:
                 "default_preset_id": "original", "default_calibration_model_id": "anycalib_original",
                 "default_reconstruction_model_id": "wilor_original", "default_configurations_json": "",
                 "handcalib_python": "",  # empty = <repository>/.venv_bench (HandCalib's environment)
-                "focal_source": "handcalib", "manual_focal_px": 1000.0, "capture_session": "session",
+                # calibration methods of the capture page (several can be chosen) and the hand guide
+                "calib_board": False, "calib_hand": True, "guide_enabled": True,
                 # capture_source: "phone" (QR, SRT) or "camera" (the PC's webcam); pc_camera: its name
-                "capture_source": "phone", "pc_camera": ""}
+                "capture_source": "phone", "pc_camera": "",
+                # the client program: address and access token of the processing server (calibfreehands.client)
+                "server_url": "", "server_token": ""}
 
     def __init__(self, path: Path | None = None) -> None:
         self._settings = QSettings(str(path), QSettings.IniFormat) if path else QSettings("CalibFreeHands", "CalibFreeHands")

@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -54,7 +53,6 @@ class MainActivity : Activity(), ConnectChecker {
     private lateinit var streamValue: TextView
     private lateinit var lockDot: View
     private lateinit var lockValue: TextView
-    private lateinit var elapsedView: TextView
     private lateinit var lockBadge: View
     private lateinit var hintView: TextView
     private lateinit var subtitleView: TextView
@@ -79,15 +77,8 @@ class MainActivity : Activity(), ConnectChecker {
         FAILED("FAILED", R.color.rec),
     }
     private var streamUi = StreamUi.PREPARING
-    private var streamStartedAt = 0L // SystemClock.elapsedRealtime() when the connection succeeded
     @Volatile private var streamUrl = ""
     private var holdable = false // an exposure/focus module is enabled with mode: auto, so long-press can hold it
-    private val clock = object : Runnable {
-        override fun run() {
-            updateElapsed()
-            if (streamUi == StreamUi.STREAMING) main.postDelayed(this, 500)
-        }
-    }
 
     // Last connection failure; kept on screen when the stop that follows it reports onDisconnect.
     @Volatile private var failure: String? = null
@@ -113,7 +104,6 @@ class MainActivity : Activity(), ConnectChecker {
         streamValue = findViewById(R.id.streamValue)
         lockDot = findViewById(R.id.lockDot)
         lockValue = findViewById(R.id.lockValue)
-        elapsedView = findViewById(R.id.elapsed)
         lockBadge = findViewById(R.id.lockBadge)
         hintView = findViewById(R.id.hint)
         subtitleView = findViewById(R.id.subtitle)
@@ -442,9 +432,8 @@ class MainActivity : Activity(), ConnectChecker {
     }
 
 
-    // Stream chip, timer and start/stop button (any thread).
+    // Stream chip and start/stop button (any thread). The phone shows no clock: the take's time is on the PC.
     private fun setStreamUi(ui: StreamUi) = runOnUiThread {
-        val was = streamUi
         streamUi = ui
         Ui.chip(streamDot, streamValue, getColor(ui.color), ui.label)
         // Red "Stop streaming" only while really streaming; while connecting a neutral "Cancel", so a failed
@@ -464,20 +453,6 @@ class MainActivity : Activity(), ConnectChecker {
             }
         }
         scanButton.isEnabled = ui == StreamUi.READY || ui == StreamUi.FAILED // not while connecting/streaming
-        main.removeCallbacks(clock)
-        if (ui == StreamUi.STREAMING) {
-            if (was != StreamUi.STREAMING) streamStartedAt = SystemClock.elapsedRealtime()
-            main.post(clock)
-        }
-        updateElapsed()
-        elapsedView.visibility = if (ui == StreamUi.FAILED) View.GONE else View.VISIBLE // room for the warning
-    }
-
-    private fun updateElapsed() {
-        val streaming = streamUi == StreamUi.STREAMING
-        val s = if (streaming) (SystemClock.elapsedRealtime() - streamStartedAt) / 1000 else 0L
-        elapsedView.text = "%02d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60)
-        elapsedView.setTextColor(getColor(if (streaming) R.color.ok else R.color.text_dim))
     }
 
     // Exposure/focus chip and the LOCKED badge over the preview.

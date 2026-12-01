@@ -10,17 +10,16 @@
 
 가로 전용이지만 두 가로 방향 모두 동작합니다. 폰을 180° 돌리면 화면이 따라옵니다(`sensorLandscape`이므로 시스템 자동 회전 스위치가 꺼져 있어도 동작). 액티비티가 변경을 직접 처리하므로(`configChanges`) 카메라, 스트림, 진행 중인 연결은 재시작되지 않습니다. 스트림 자체의 방향은 RootEncoder가 처리합니다(`autoHandleOrientation`).
 
-패널은 PC Recorder 창(`../pc/recorder_gui.py`)과 같은 모양과 구조입니다: 어두운 테마, 헤더, 상태 칩(점 + 캡션 + 값), 큰 타이머, 큰 시작/정지 버튼, 메시지 카드. 팔레트: `app/src/main/res/values/colors.xml` (`recorder_gui.py`에도 같은 값이 있음). 두 곳을 일치시켜 두세요.
+패널은 PC Recorder 창(`../pc/recorder_gui.py`)과 같은 모양과 구조입니다: 어두운 테마, 헤더, 상태 칩(점 + 캡션 + 값), 큰 시작/정지 버튼, 메시지 카드. 폰 화면에는 **시간(타이머)을 표시하지 않습니다**(녹화 시간은 PC에 표시됨). 팔레트: `app/src/main/res/values/colors.xml` (`recorder_gui.py`에도 같은 값이 있음). 두 곳을 일치시켜 두세요.
 
 | 요소 | 의미 |
 |---|---|
 | STREAM 칩 | `PREPARING` (회색, 카메라 시작 중) / `READY` (회색) / `CONNECTING` (주황) / `STREAMING` (초록) / `FAILED` (빨강) |
 | EXPOSURE / FOCUS 칩 | `AUTO` (회색) / `LOCKED` (주황, 아래 길게 누르기 참고) / `CONFIG` (회색: `enabled`이면서 `mode: auto`인 노출/초점 모듈이 없어 고정할 것이 없음) |
-| 타이머 | 연결에 성공한 뒤의 시간 (스트리밍 중에는 초록, 그 외에는 `00:00:00`) |
 | 버튼 | 초록색 `Start streaming`. 연결 중에는 회색 `Cancel`(시도가 실행 중인 스트림처럼 보이지 않도록). 빨간색 `Stop streaming`은 실제로 스트리밍 중일 때만. 카메라가 준비되지 않았으면 비활성 |
 | 헤더 | `Calib-free-hands`와 설정의 스트림 옵션(`SRT  1920x1080 @ 30 fps`), 그리고 PC 주소의 출처를 알려 주는 둘째 줄: `→ PC linked by QR` 또는 `→ PC from app settings` |
 | Scan QR 버튼 | 헤더 오른쪽 (아래 참고). 스트리밍 중이 아닐 때만 활성 |
-| 메시지 카드 | 짧고 평범한 메시지(`Camera ready.`, `Connecting to the PC ...`, `Streaming to the PC.`, `QR code scanned. Tap Start streaming to connect.`). 연결에 실패하면 빨간 테두리의 경고로 바뀝니다. **NOT CONNECTED**(PC에 닿지 못함, 흔한 원인과 함께. 공간 확보를 위해 타이머는 숨김) 또는 **CONNECTION LOST**(스트리밍 중이었는데 끊김), 그리고 토스트 |
+| 메시지 카드 | 짧고 평범한 메시지(`Camera ready.`, `Connecting to the PC ...`, `Streaming to the PC.`, `QR code scanned. Tap Start streaming to connect.`). 연결에 실패하면 빨간 테두리의 경고로 바뀝니다. **NOT CONNECTED**(PC에 닿지 못함, 흔한 원인과 함께) 또는 **CONNECTION LOST**(스트리밍 중이었는데 끊김), 그리고 토스트 |
 
 **화면에는 주소도 오류 코드도 표시되지 않습니다**: IP 주소, 포트, URL, 라이브러리의 오류 사유, 파일 이름은 보이지 않습니다. 로그에 있습니다(`adb logcat -s CAMCHK`).
 

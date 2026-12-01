@@ -14,8 +14,8 @@ import subprocess
 import threading
 import time
 
-from PySide6.QtCore import QThread, Qt, Signal
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtCore import QRectF, QThread, Qt, Signal
+from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QLabel, QSizePolicy
 
 from calibfreehands.app.i18n import tr
@@ -84,6 +84,8 @@ class _FrameReader(QThread):
 
 
 class LiveView(QLabel):
+    frame_shown = Signal(QImage)  # every new picture (the hand tracking of the guide looks at them)
+
     def __init__(self, rtsp_port: int, stream_path: str, enabled: bool = True, parent=None) -> None:
         super().__init__(parent)
         self.setProperty("role", "liveview")
@@ -102,6 +104,7 @@ class LiveView(QLabel):
         self._pixmap: QPixmap | None = None
         self._text_source = ""
         self._external = False  # True: the pictures come from show_image() (the PC camera), not from the phone
+        self._overlay = None    # something with paint(painter, rect): the shooting guide, drawn over the picture
         self._show_text("Waiting for the phone ...")
 
     # ---- the PC camera: the page hands over the pictures itself ----------------------------------------------
@@ -120,6 +123,31 @@ class LiveView(QLabel):
         self._pixmap = QPixmap.fromImage(image)
         self._has_picture = True
         self._paint()
+        self.frame_shown.emit(image)
+
+    # ---- the shooting guide ---------------------------------------------------------------------------------
+    def set_overlay(self, overlay) -> None:
+        """Draw ``overlay.paint(painter, rect)`` over the picture (None removes it)."""
+        self._overlay = overlay
+        self.update()
+
+    def picture_rect(self) -> QRectF:
+        """Where the picture is inside the label (the whole label when there is no picture yet)."""
+        pixmap = self.pixmap()
+        if pixmap is None or pixmap.isNull():
+            return QRectF(self.rect())
+        size = pixmap.deviceIndependentSize()
+        return QRectF((self.width() - size.width()) / 2, (self.height() - size.height()) / 2, size.width(),
+                      size.height())
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().paintEvent(event)
+        if self._overlay is not None and self._has_picture:
+            painter = QPainter(self)
+            try:
+                self._overlay.paint(painter, self.picture_rect())
+            finally:
+                painter.end()
 
     def show_message(self, text: str) -> None:
         """A text instead of a picture (the PC camera is opening, missing or failed)."""
@@ -180,6 +208,7 @@ class LiveView(QLabel):
         self._pixmap = QPixmap.fromImage(image)
         self._has_picture = True
         self._paint()
+        self.frame_shown.emit(image)
 
     def _paint(self) -> None:
         if self._pixmap is not None:

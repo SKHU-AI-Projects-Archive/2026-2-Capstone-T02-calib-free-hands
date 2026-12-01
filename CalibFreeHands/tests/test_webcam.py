@@ -512,17 +512,17 @@ def test_capture_page_records_a_work_video_with_the_pc_camera_from_start_to_hand
     controller = make_controller(tmp_path, FakeCapture(320, 240, 30.0))
     settings = AppSettings(tmp_path / "settings.ini")
     settings.set("capture_source", "camera")
-    settings.set("focal_source", "manual")
-    settings.set("manual_focal_px", 900.0)
     page = CapturePage(settings, lambda: tmp_path / "out", controller_factory=FakeController,
                        camera_factory=lambda parent: controller)
     page.session_edit.setText("s1")
+    page._focal = 900.0  # as if the hand calibration video had been shot and estimated: the work video is next
+    page._refresh()
     requests = []
     page.process_requested.connect(lambda video, focal: requests.append((video, focal)))
     try:
         page.start()
         assert pump(lambda: page.record_button.isEnabled()) and page.stream_chip.value.text() == "READY"
-        assert "work" in page.record_button.text()  # a typed focal length: no calibration video needed
+        assert "work" in page.record_button.text()  # the focal length is known: no calibration video needed
         page._on_record_clicked()
         assert pump(lambda: page._phase == "recording") and "locked on the camera" in page.message.text()
         time.sleep(1.0)
@@ -530,7 +530,7 @@ def test_capture_page_records_a_work_video_with_the_pc_camera_from_start_to_hand
         assert pump(lambda: requests, timeout=60)
 
         video = tmp_path / "out" / "captures" / "s1" / "work_01.mp4"
-        assert requests == [(str(video), 900.0)] and video.is_file()
+        assert requests == [(str(video), [("Hand calibration", 900.0)])] and video.is_file()
         capture = cv2.VideoCapture(str(video))
         assert int(capture.get(cv2.CAP_PROP_FRAME_COUNT)) >= 20 and capture.read()[0]
         capture.release()
@@ -538,6 +538,7 @@ def test_capture_page_records_a_work_video_with_the_pc_camera_from_start_to_hand
         assert page.record_button.isEnabled()  # the camera stayed open: the next take can start at once
     finally:
         page.shutdown()
+        page._guide_clock.stop()
 
 
 def test_worker_calls_run_in_the_camera_thread_and_fail_cleanly_after_it_ended(tmp_path, qapp):

@@ -1,4 +1,5 @@
-"""Focal length (px) of a calibration video, from HandCalib's ``benchmark/calibrator.py`` in hand mode.
+"""Focal length (px) of a calibration video, from HandCalib's ``benchmark/calibrator.py``: in hand mode (a hand-motion
+video) or in checkerboard mode (a video of an 8x8 checkerboard, 7x7 inner corners).
 
 HandCalib needs OpenCV 5 + numpy 2 (the benchmark environment, ``.venv_bench``), while this application needs
 numpy 1.x for torch. OpenCV 4.10 gives the same focal within 0.02 %, but its ``calibrateCamera`` is ~500x slower on
@@ -32,24 +33,28 @@ def emit(payload):
     print("RESULT " + json.dumps(payload), flush=True)
 
 try:
-    calibrator = Calibrator("hand")
+    target, step = sys.argv[4], int(sys.argv[5])
+    calibrator = Calibrator("checkerboard", (7, 7)) if target == "checkerboard" else Calibrator("hand")
     capture = cv2.VideoCapture(sys.argv[1])
     total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    frames = 0
+    frames = read = 0
     while True:
         ok, frame = capture.read()
         if not ok:
             break
-        calibrator.add(frame)
-        frames += 1
-        if frames % 10 == 0:
-            print("PROGRESS %d %d" % (frames, total), flush=True)
+        read += 1
+        if (read - 1) % step == 0:  # a checkerboard needs no look at every one of 30 pictures per second
+            calibrator.add(frame)
+            frames += 1
+        if read % 10 == 0:
+            print("PROGRESS %d %d" % (read, total), flush=True)
     capture.release()
     observations = len(calibrator.observations)
     if frames == 0:
         emit({"error": "no_frames"})
     elif observations < int(sys.argv[3]):
-        emit({"error": "hand_not_detected", "frames": frames, "observations": observations})
+        emit({"error": "board_not_detected" if target == "checkerboard" else "hand_not_detected",
+              "frames": frames, "observations": observations})
     else:
         emit({"focal_px": float(calibrator.estimate()), "frames": frames, "observations": observations})
 except Exception as exc:
@@ -102,8 +107,12 @@ def estimate_focal(
     cancelled: Callable[[], bool] | None = None,
     timeout_s: float = 1800.0,
     worker_code: str | None = None,  # tests only
+    target: str = "hand",
 ) -> HandCalibResult:
-    """Focal length in pixels of the resolution of *video* (a hand-motion calibration video)."""
+    """Focal length in pixels of the resolution of *video*: a hand-motion calibration video (``target="hand"``) or a
+    video of the checkerboard (``target="checkerboard"``, every third picture is looked at)."""
+    if target not in ("hand", "checkerboard"):
+        raise ValueError(f"unknown calibration target: {target}")
     video = Path(video)
     if not video.is_file():
         raise HandCalibError("missing_video", f"The calibration video was not found: {video.name}")
@@ -121,7 +130,8 @@ def estimate_focal(
     env["PATH"] = os.pathsep.join([*_cuda_path_dirs(python), env.get("PATH", "")])
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUNBUFFERED"] = "1"
-    command = [str(python), "-c", worker_code or _WORKER, str(video), str(calibrator_dir), str(MIN_OBSERVATIONS)]
+    command = [str(python), "-c", worker_code or _WORKER, str(video), str(calibrator_dir), str(MIN_OBSERVATIONS),
+               target, "3" if target == "checkerboard" else "1"]
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     started = time.monotonic()
     try:
@@ -161,6 +171,10 @@ def estimate_focal(
             raise HandCalibError(
                 kind, f"The hand was found in only {result.get('observations', 0)} of {result.get('frames', 0)} frames. "
                       "Record the calibration video again: keep the whole right hand in view and move it.")
+        if kind == "board_not_detected":
+            raise HandCalibError(
+                kind, f"The checkerboard was found in only {result.get('observations', 0)} of {result.get('frames', 0)} "
+                      "pictures. Record the checkerboard video again: show the whole board, large and tilted.")
         if kind == "no_frames":
             raise HandCalibError(kind, "The calibration video has no readable frames.")
         raise HandCalibError(kind, f"HandCalib failed: {result.get('detail', 'unknown error')}")
