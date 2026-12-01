@@ -591,3 +591,36 @@ Phase C Final native Windows testing and acceptance were reported by the user as
 - [x] Native harness opened the four existing read-only `D:\hand-demo\samples_screw__*.cfh` bundles (Manual Focal 1655/2500/15000 px and Original), without inference. Detach All produced five independent windows. Result windows retained distinct unlinked camera poses; merging results into a Source-only target retained the result group's pose; Source and 3D composition stayed on frame 4 after asynchronous decode; Source/3D frame IDs matched. Extraction and Reattach All preserved group camera poses; enabling Link Cameras synchronized active viewports to the selected GT. Qt context sharing was valid.
 - [x] The full suite initially had one transient Windows `PermissionError` replacing a temp session manifest; the isolated test passed on retry and the subsequent full suite passed.
 - [ ] User must still manually review native drag-out/drop feedback, independent window movement/resizing, Source controls, camera linking, X reattach, and playback interaction. No user acceptance is inferred. D.3, E, F/G, and release packaging remain deferred.
+
+### Phase D.2 Stabilization — Exhibition Multi-Window UX (2026-11-09)
+
+- [x] Offscreen regressions: detached HUD default/shared toggle, no owner and no duplicate Source detach arrow, Link Cameras switch, Source bottom-overlay geometry without canvas resize, active-window-only F11/Esc geometry restore, release-relative placement, and 1280×720 / 1600×900 / 1920×1080 toolbar fit. Focused result: 11 passed.
+- [x] Windows move-filter unit regressions cover native move-session merge and resize-session non-merge.
+- [x] Native Windows Qt fullscreen smoke: detached result F11 entered fullscreen without changing Comparison; Esc restored the detached window's original geometry.
+- [x] Native Windows OpenGL regression `test_split_reflow_keeps_native_gl_contexts_and_paints_frames`: passed.
+- [x] Read-only native harness opened all four `D:\hand-demo\samples\2_screw__*.cfh` bundles without inference. Detach All produced one Source and four result windows; all four detached GL views had valid contexts; F11/Esc, Link Cameras toggling, and Reattach All completed. Current machine exposes one display (`\\.\DISPLAY49`, 1920×1080; available height 1032), so multi-monitor placement/fullscreen was not verified.
+- [ ] Native physical title-bar drag-to-merge remains unverified. An automated Windows mouse-injection attempt did not complete reliably and is not counted as a pass. Manual Windows review must confirm target feedback, release over a 3D window merges to Overlay, release over Source produces Source+3D Split, reverse-direction merging, and extraction afterward.
+- [x] Native `SetForegroundWindow` smoke activated Comparison then a detached result and back successfully. Direct mouse-click activation across Comparison, Source, and detached result windows remains pending. Source control contrast/layout and playback synchronization also require visual review with saved results. No user acceptance is claimed.
+- [ ] Because native title-bar merge and activation acceptance remain pending, Phase D.2 Stabilization is NOT READY for user review. D.3, E, F/G, and release packaging remain deferred.
+- [x] Full application pytest after the Viewer lifetime fix: `362 passed, 1 skipped`.
+- [x] The previously order-sensitive `test_shift_drag_moves_gl_result_diagonally_and_normal_drag_is_not_reordered` passes in the full suite after enabling `WA_DeleteOnClose` for Comparison Viewer. It also passes when run alone.
+
+#### Final D.2 Stabilization validation update
+
+- [x] Final full suite after Detach All reconciliation: `363 passed, 1 skipped`.
+- [x] Native Windows smoke after final code: saved `.cfh` partial Detach followed by Detach All yielded exactly five windows (Source + four results), no duplicate panel owners; Comparison and detached result activated normally in both directions; detached F11/Esc restored its window geometry; all four GL contexts were valid; Link Cameras toggled; Reattach All restored the workspace.
+- [x] Native Windows GL regression and active-window fullscreen test: `2 passed`.
+- [x] Python app import, `compileall`, `pip check`, and `git diff --check` passed.
+- [ ] Native title-bar mouse drag/drop merge and Source-target composition were not verified end-to-end. The Windows move-filter state machine is covered by tests, but the native mouse-injection attempt did not provide a reliable release. This remains a release-blocking manual Windows acceptance item; no READY verdict or commit/push is claimed.
+- [x] Native Windows `EnumWindows` z-order hit-test with saved result windows positioned in overlap: the source HWND was skipped and the visible target's client area behind it resolved to the target workspace. This validates target identification; it does not substitute for releasing an actual title-bar drag to trigger the merge.
+
+### Phase D.2 stabilization pass validation (2026-11-10)
+
+- [x] Overlay reattachment tests cover before-first, between, after-last, and contiguous incoming result groups; order persists across Overlay/Split transitions.
+- [x] Split reattachment tests cover occupied-cell displacement, an available destination cell, mode-switch order persistence, and Source-targeted result placement while retaining the unique Source panel. Preview states the entering cell and displaced panel's final cell.
+- [x] Native state tests cover `WM_MOVING`, `WM_SIZING`, `SC_SIZE` without `WM_SIZING`, move completion, cancellation, and rejection without an observed move. These are unit-level native-message simulations.
+- [x] Viewer suite after these changes: 161 passed, 1 skipped (offscreen OpenGL limitation). Full project suite: 374 passed, 1 skipped.
+- [x] Workspace model regressions verify reordered members survive merge, extraction, and reattachment; Source Media remains the unique anchor. Focused workspace/viewer suite: 170 passed, 1 skipped. Latest full project suite: 376 passed, 1 skipped.
+- [x] Tooltip palette/theme, detached root zero margins, HUD default, toolbar labels, and exhibition toolbar fit are covered by tests.
+- [ ] Attempting the native Windows OpenGL test with `QT_QPA_PLATFORM=windows` caused a process access violation during `QTest.qWait` after switching to Split. Repeating with the workspace event filter disabled and with `QT_OPENGL=software` produced the same crash; the failure is not attributed to the new native move filter. Native GL/fullscreen and saved `.cfh` acceptance must be rerun in an interactive Windows session. Four existing `.cfh` bundles were readable at the data layer (364 frames each; 778 MANO vertices per hand). Constructing a Viewer from all four in offscreen mode exited during construction with code 1 and no Python traceback, so this is not counted as a saved-result Viewer pass.
+- [ ] Actual title-bar move/release success rate, resize non-merge, cancellation, source composition, and repeated merges remain unverified. The opt-in trace is enabled with `CFH_NATIVE_DRAG_TRACE=<path>` for that manual run. No READY verdict or Git commit/push is claimed.

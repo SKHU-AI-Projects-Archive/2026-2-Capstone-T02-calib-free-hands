@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QApplication, QFileDialog, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
     QHBoxLayout, QVBoxLayout, QWidget, QComboBox, QLineEdit, QDoubleSpinBox,
     QAbstractItemView, QGridLayout, QMessageBox, QInputDialog, QMenu, QToolButton, QSizePolicy, QStyle,
+    QToolTip,
 )
 
 from calibfreehands.media import discover_media
@@ -55,6 +56,10 @@ import uuid
 def apply_application_theme(app: QApplication, value: str) -> None:
     """Apply an explicit Qt color scheme, with a palette fallback for Fusion."""
     theme = value.strip().lower()
+    tooltip_palette = QPalette()
+    tooltip_palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#fffde8"))
+    tooltip_palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#202124"))
+    QToolTip.setPalette(tooltip_palette)
     hints = app.styleHints()
     if not hasattr(app, "_calibfreehands_base_palette"):
         app._calibfreehands_base_palette = app.style().standardPalette()

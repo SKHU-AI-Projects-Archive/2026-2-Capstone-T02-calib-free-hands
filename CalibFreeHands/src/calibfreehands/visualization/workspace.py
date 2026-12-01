@@ -102,7 +102,9 @@ class WorkspaceModel:
             raise ValueError("a workspace group cannot be merged into itself")
         source = self.group(source_group_id)
         target = self.group(target_group_id)
-        members = self._ordered_members((*target.members, *source.members))
+        # The dragged/source group is the incoming block. Keep its internal order
+        # and place it before the drop target; Source Media remains the anchor.
+        members = self._ordered_members((*source.members, *target.members))
         del self._groups[source_group_id]
         self._groups[target_group_id] = WorkspaceGroup(target_group_id, members, target.host)
         self._validate_invariants()
@@ -161,8 +163,13 @@ class WorkspaceModel:
             del self._groups[group.group_id]
 
     def _ordered_members(self, members: tuple[str, ...] | list[str]) -> tuple[str, ...]:
-        unique = set(members)
-        return tuple(panel_id for panel_id in self._panel_order if panel_id in unique)
+        unique = dict.fromkeys(panel_id for panel_id in members
+                               if panel_id in self._panel_order)
+        ordered = tuple(unique)
+        if SOURCE_PANEL_ID not in unique:
+            return ordered
+        return (SOURCE_PANEL_ID, *(panel_id for panel_id in ordered
+                                   if panel_id != SOURCE_PANEL_ID))
 
     def _new_group_id(self) -> str:
         while True:

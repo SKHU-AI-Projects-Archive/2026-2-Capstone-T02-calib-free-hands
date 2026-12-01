@@ -23,7 +23,7 @@ def test_detach_visible_panels_keeps_hidden_results_attached_and_hidden():
 
 
 @pytest.mark.parametrize("source_first", [True, False])
-def test_merge_groups_is_order_independent_and_composes_source_with_results(source_first):
+def test_merge_keeps_incoming_group_order_and_source_media_anchor(source_first):
     workspace = WorkspaceModel(("cfg-a", "cfg-b", "cfg-c"))
     source_group, result_a, result_b = workspace.detach_visible(("cfg-a", "cfg-b"))
 
@@ -32,7 +32,7 @@ def test_merge_groups_is_order_independent_and_composes_source_with_results(sour
     merged = workspace.merge(result_b, merged)
 
     assert workspace.group(merged).members == (
-        SOURCE_PANEL_ID, "result:cfg-a", "result:cfg-b")
+        SOURCE_PANEL_ID, "result:cfg-b", "result:cfg-a")
     assert workspace.composition(merged) == "source-split"
     assert workspace.owner("result:cfg-c").host == "main"
     assert workspace.validate()
@@ -49,6 +49,35 @@ def test_three_result_groups_merge_to_overlay_and_extract_without_loss():
     assert workspace.group(merged).members == ("result:cfg-a", "result:cfg-c")
     assert workspace.group(extracted).members == ("result:cfg-b",)
     assert workspace.composition(merged) == "overlay-3d"
+    assert workspace.validate()
+
+
+def test_incoming_group_order_survives_merge_and_reattach():
+    workspace = WorkspaceModel(("cfg-a", "cfg-b", "cfg-c", "cfg-d"))
+    detached = tuple(workspace.detach_panel(f"result:{configuration_id}")
+                     for configuration_id in ("cfg-a", "cfg-b", "cfg-c", "cfg-d"))
+    by_member = {workspace.group(group_id).members[0]: group_id for group_id in detached}
+
+    incoming = workspace.merge(by_member["result:cfg-d"], by_member["result:cfg-b"])
+    assert workspace.group(incoming).members == ("result:cfg-d", "result:cfg-b")
+    main_id = workspace.reattach(incoming)
+    assert workspace.group(main_id).members == (
+        SOURCE_PANEL_ID, "result:cfg-d", "result:cfg-b")
+    workspace.reattach_all()
+    assert workspace.owner(SOURCE_PANEL_ID).members == (
+        SOURCE_PANEL_ID, "result:cfg-d", "result:cfg-b", "result:cfg-a", "result:cfg-c")
+    assert workspace.validate()
+
+
+def test_extract_preserves_reordered_remaining_members():
+    workspace = WorkspaceModel(("cfg-a", "cfg-b", "cfg-c"))
+    workspace.reorder_results("main", ("result:cfg-c", "result:cfg-a", "result:cfg-b"))
+
+    extracted = workspace.extract("result:cfg-a", "main")
+
+    assert workspace.group("main").members == (
+        SOURCE_PANEL_ID, "result:cfg-c", "result:cfg-b")
+    assert workspace.group(extracted).members == ("result:cfg-a",)
     assert workspace.validate()
 
 

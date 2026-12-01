@@ -295,3 +295,30 @@ Phase C Final native Windows testing and acceptance were reported by the user as
 - [x] Added Link Cameras control and retained unlinked camera poses through detach, merge in either direction (including onto Source), extraction, reattach, and GT-authoritative relinking.
 - [x] Enabled Qt shared OpenGL contexts before QApplication creation and in the test fixture for valid GL resources across native top-level windows.
 - [ ] Real Windows user interaction/visual acceptance remains required. D.3, E, F/G, and release packaging remain deferred.
+
+### Phase D.2 Stabilization — Exhibition Multi-Window UX (2026-11-09)
+
+- [x] Removed the permanent detached interior header, duplicate result title, drag grip, and Source panel detach arrow; retained the native title bar and More menu panel actions.
+- [x] Detached 3D HUD is visible by default and follows the shared HUD visibility setting.
+- [x] Added a Windows native move/size event filter for title-bar target feedback and drop-to-compose; native mouse-driven merge still requires an end-to-end acceptance run.
+- [x] Detached top-levels are unowned Qt windows; cursor-relative spawn placement is clamped using the selected screen's available geometry; Detach All uses offset placements near the active Viewer.
+- [x] F11/Esc now target the active Comparison or detached top-level and restore its saved normal geometry.
+- [x] Shared Source controls overlay the media canvas bottom with a dark translucent backdrop; overlay visibility does not change canvas size.
+- [x] Reduced the primary strip and moved secondary display, camera preset, workspace, and export actions into More; Link Cameras uses the primary On/Off switch control.
+- [x] Added regressions for HUD default/toggle, ownership, Source overlay sizing, toolbar widths, active-window fullscreen, placement, and the native move-filter merge/resize state machine.
+- [ ] Native title-bar merge and multi-monitor geometry require manual Windows acceptance; no multi-monitor claim is made. D.3, E, F/G, and release packaging remain deferred.
+- [x] Native `SetForegroundWindow` smoke confirmed ordinary activation in both directions between Comparison and a detached result; direct mouse-click review remains part of acceptance.
+- [x] Comparison Viewer close schedules deletion after closing detached top-levels, preventing retained GL widgets/contexts across Viewer lifetimes.
+- [x] Detach All reconciles pre-existing detached groups: it keeps unchanged groups/windows, replaces groups whose membership changed, separates visible results from existing multi-result overlays, and avoids duplicate panel windows.
+- [x] Viewer close lifecycle regression is covered by `WA_DeleteOnClose` and full-suite ordering.
+- [x] Configured pointer-width-correct Win32 API signatures for HWND/RECT/POINT enumeration and client-area hit testing.
+
+### Phase D.2 stabilization implementation update (2026-11-10)
+
+- [x] Classify native move versus resize using system-command intent and observed `WM_MOVING`/`WM_SIZING`; reject resize, cancel, and non-move sessions. Add opt-in `CFH_NATIVE_DRAG_TRACE` diagnostics for source/target handles, cursor, hit-test client area, classification, and drop decision.
+- [x] Share HUD insertion-slot geometry with detached Overlay reattachment; preserve contiguous incoming groups and resulting order when switching modes.
+- [x] Preserve incoming result-group member order across workspace merge and reattachment while keeping Source Media unique and anchored.
+- [x] Add Split cell targeting, occupied-cell displacement into a post-drop slot, adaptive row-major order, and feedback naming the destination cell. Source-targeted result drops preserve Source Media and add results without replacement.
+- [x] Set detached 3D root margins/spacing to zero; rename Angle Sync, Scale (cm), and Results; expose Results and Error Types on the main toolbar; space Mesh Opacity; use a light, dark-text Qt tooltip palette.
+- [x] Keep right-click viewport context menu deferred.
+- [ ] Native Windows title-bar move/release, resize-negative-case, fullscreen visual, and saved-result acceptance remain pending; do not mark D.2 READY until these are reviewed.

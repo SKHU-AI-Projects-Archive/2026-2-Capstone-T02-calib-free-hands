@@ -1,5 +1,6 @@
 from calibfreehands.app.settings import AppSettings
 from PySide6.QtWidgets import QCheckBox, QComboBox, QLabel, QListWidgetItem
+from PySide6.QtWidgets import QToolTip
 import importlib
 import threading
 import time
@@ -67,6 +68,16 @@ def test_runtime_theme_switching_persists_without_stylesheet(tmp_path, monkeypat
     assert qapp.palette().color(QPalette.ColorRole.Window) == qapp._calibfreehands_base_palette.color(QPalette.ColorRole.Window)
     assert not qapp.styleSheet()
     window.close()
+
+
+def test_tooltip_palette_stays_readable_across_application_themes(qapp):
+    main = importlib.import_module("calibfreehands.app.main")
+    for theme in ("Light", "Dark", "System"):
+        main.apply_application_theme(qapp, theme)
+        palette = QToolTip.palette()
+        assert palette.color(QPalette.ColorRole.ToolTipBase).name() == "#fffde8"
+        assert palette.color(QPalette.ColorRole.ToolTipText).name() == "#202124"
+    assert not qapp.styleSheet()
 
 
 def test_model_and_preset_defaults_persist_and_missing_ids_fall_back(tmp_path, monkeypatch, qapp):

@@ -1,4 +1,5 @@
 import json
+import sys
 
 import numpy as np
 import pytest
@@ -255,7 +256,7 @@ def test_detach_all_creates_source_controls_and_one_window_per_visible_result(tm
     source = next(workspace for workspace in viewer._detached_windows
                   if workspace.members == (SOURCE_PANEL_ID,))
     assert source.source_canvas is not None
-    assert viewer.chrome.parentWidget() is source.window.centralWidget()
+    assert viewer.chrome.parentWidget() is source.source_presentation
     assert viewer.timer is timer and viewer.playback_clock is clock
     assert not viewer.isVisible()
     assert all(len(workspace.views) == 1 for workspace in viewer._detached_windows
@@ -309,7 +310,7 @@ def test_detaching_source_controls_preserves_result_windows_and_shared_playback_
                   if SOURCE_PANEL_ID in workspace.members)
     assert source.members == (SOURCE_PANEL_ID,)
     assert source.source_canvas is not None
-    assert viewer.chrome.parentWidget() is source.window.centralWidget()
+    assert viewer.chrome.parentWidget() is source.source_presentation
     assert viewer.timer is timer and viewer.playback_clock is clock
     assert viewer._workspace_model.owner("result:cfg-0").host == "main"
     assert viewer.isVisible()
@@ -395,7 +396,7 @@ def test_detached_groups_compose_overlay_split_extract_and_close_reattaches(tmp_
     assert composition.panel is not None
     assert composition.views[0].cameraParams()["azimuth"] == pytest.approx(135)
     assert composition.views[0].cameraParams()["elevation"] == pytest.approx(42)
-    assert viewer.chrome.parentWidget() is composition.window.centralWidget()
+    assert viewer.chrome.parentWidget() is composition.source_presentation
 
     viewer.extract_result_from_workspace("cfg-1", source_composition_id)
     assert viewer._workspace_model.owner("result:cfg-1").members == ("result:cfg-1",)
@@ -1288,7 +1289,7 @@ def test_comparison_toolbar_wording_and_unavailable_metrics(tmp_path, qapp):
     from calibfreehands.visualization.comparison import ComparisonViewer
 
     viewer = ComparisonViewer(_session(tmp_path, 3, mesh=True))
-    assert viewer.results_menu_button.text() == "Visible (3/3)"
+    assert viewer.results_menu_button.text() == "Results"
     assert viewer.results_menu_button.toolTip() == "Show or hide comparison results"
     assert viewer.reference_label.text() == "GT"
     assert viewer.metric_menu_button.text() == "Error Types"
@@ -1327,11 +1328,18 @@ def test_phase_a_viewer_menu_wording_order_and_hud_visibility(tmp_path, qapp):
 
     viewer = ComparisonViewer(_session(tmp_path, 2, mesh=True))
     assert viewer.metric_menu_button.text() == "Error Types"
+    margins = viewer.mesh_opacity_group.layout().contentsMargins()
+    assert min(margins.left(), margins.right(), margins.top(), margins.bottom()) >= 6
+    assert viewer.mesh_opacity_group.layout().spacing() >= 8
     assert viewer.confidence_menu_button.text() == "Confidence Display"
     toolbar_labels = [item.text() for index in range(viewer.toolbar.count())
                       if isinstance(item := viewer.toolbar.itemAt(index).widget(), QToolButton)
-                      and item.text() in {"Error Types", "Confidence Display", "Annotations", "HUD", "More"}]
-    assert toolbar_labels == ["Error Types", "Confidence Display", "Annotations", "HUD", "More"]
+                      and item.text() in {"Results", "Error Types", "Confidence Display", "Annotations", "HUD", "More"}]
+    assert toolbar_labels == ["Results", "Error Types", "More"]
+    more_labels = [action.text() for action in viewer.more_menu.actions()]
+    assert all(label in more_labels for label in (
+        "Confidence Display", "Annotations",
+        "Show HUD", "HUD Settings"))
     assert [action.text() for action in viewer.annotation_menu.actions()] == [
         "All joints", "Hovered joint", "Key joints", "Worst 5", "Off", "", "Label"
     ]
@@ -1634,7 +1642,7 @@ def test_unified_viewer_single_result_hides_comparison_semantics_and_keeps_split
     assert not viewer.split_views[0].acceptDrops()
     assert len(viewer.split_views) == 1
     assert viewer.split_grid.count() == 2
-    assert viewer.speed_value_label.text() == "1.0×"
+    assert viewer.speed_value_label.text() == "1.0\u00d7"
     assert viewer.playback_clock.speed == pytest.approx(1.0)
     assert viewer.presented_frame == 0
     assert viewer.loaded_results[0].source_status == "missing"
@@ -2026,7 +2034,7 @@ def test_comparison_dashboard_uses_viewport_overlays_and_compact_menus(tmp_path,
     assert viewer.split_views[1].minimumWidth() >= 320
     assert viewer.split_views[1].minimumHeight() >= 240
     assert viewer.mode_switch.isCheckable()
-    assert viewer.results_menu_button.text().startswith("Visible")
+    assert viewer.results_menu_button.text() == "Results"
     assert viewer.confidence_menu_button.text() == "Confidence Display"
     assert len(viewer.visibility_checks) == 5
     assert all(check.parentWidget() is not viewer for check in viewer.visibility_checks)
@@ -2153,14 +2161,12 @@ def test_overlay_panel_order_swap_preserves_original_widgets(tmp_path, qapp):
     viewer.close()
 
 
-def test_viewer_surfaces_keep_source_detach_affordance_without_panel_titles(tmp_path, qapp):
+def test_viewer_surfaces_have_no_duplicate_source_detach_affordance_or_panel_titles(tmp_path, qapp):
     from PySide6.QtWidgets import QLabel
     from calibfreehands.visualization.comparison import ComparisonViewer
     viewer = ComparisonViewer(_session(tmp_path, 3))
-    assert all(surface.layout().count() == (2 if surface.panel_id == "source-media" else 1)
-               for surface in viewer.overlay_surfaces.values())
-    assert all(surface.layout().count() == (2 if surface.panel_id == "source-media" else 1)
-               for surface in viewer.split_surfaces.values())
+    assert all(surface.layout().count() == 1 for surface in viewer.overlay_surfaces.values())
+    assert all(surface.layout().count() == 1 for surface in viewer.split_surfaces.values())
     assert not viewer.split_surfaces["source-media"].content.findChildren(QLabel)
     assert viewer.overlay_surfaces["source-media"].content is viewer.source_overlay
     assert viewer.overlay_surfaces["overlay-3d"].content is viewer.overlay_view
@@ -3420,16 +3426,17 @@ def test_mode_switch_has_compact_neutral_track_and_single_view_label(tmp_path, q
     assert not isinstance(viewer.labels_switch, QCheckBox)
     assert not hasattr(viewer, "space_mode_value")
     assert viewer.space_mode_switch.toolTip() == "Space: Physical"
-    assert viewer.labels_switch.toolTip() == "Scale labels: On"
+    assert viewer.labels_switch.toolTip() == "Show centimeter scale values on the 3D axes: On"
     assert viewer.space_mode_switch.accessibleName() == "3D space mode"
-    assert viewer.labels_switch.accessibleName() == "Scale labels"
+    assert viewer.labels_switch.accessibleName() == "Scale (cm)"
     controls = [viewer.mode_selector, viewer.space_mode_selector, viewer.labels_selector,
-                viewer.pin_controls_button]
-    assert [viewer.primary_controls.layout().indexOf(control) for control in controls] == [0, 1, 2, 3]
+                viewer.camera_link_selector, viewer.pin_controls_button]
+    assert [viewer.primary_controls.layout().indexOf(control) for control in controls] == [0, 1, 2, 3, 4]
     toolbar_widgets = [viewer.toolbar.itemAt(index).widget() for index in range(viewer.toolbar.count())]
     toolbar_widgets = [widget for widget in toolbar_widgets if widget is not None]
-    assert toolbar_widgets[:4] == [
-        viewer.primary_controls, viewer.results_menu_button, viewer.reference_label, viewer.reference_selector
+    assert toolbar_widgets[:6] == [
+        viewer.primary_controls, viewer.reference_label, viewer.reference_selector,
+        viewer.results_menu_button, viewer.metric_menu_button, viewer.more_button
     ]
     assert 24 <= viewer.pin_controls_button.width() <= 26
     assert viewer.pin_controls_button.focusPolicy().name == "StrongFocus"
@@ -3446,13 +3453,13 @@ def test_mode_switch_has_compact_neutral_track_and_single_view_label(tmp_path, q
         assert all("#f2f3f4" in label.styleSheet().lower()
                    for label in (viewer.mode_label, viewer.space_label, viewer.labels_label))
         assert not viewer.primary_controls.autoFillBackground()
-        assert viewer.primary_controls.sizeHint().width() < 400
+        assert viewer.primary_controls.sizeHint().width() < 620
     viewer.set_space_mode("hand")
     assert viewer.space_mode_switch.toolTip() == "Space: Hand"
     viewer.labels_switch.setChecked(False)
-    assert viewer.labels_switch.toolTip() == "Scale labels: Off"
+    assert viewer.labels_switch.toolTip() == "Show centimeter scale values on the 3D axes: Off"
     viewer.labels_switch.setChecked(True)
-    assert viewer.labels_switch.toolTip() == "Scale labels: On"
+    assert viewer.labels_switch.toolTip() == "Show centimeter scale values on the 3D axes: On"
     for _ in range(4):
         viewer.mode_switch.click()
         assert viewer.mode == "split"
@@ -3503,8 +3510,8 @@ def test_pin_button_icon_is_palette_aware_and_view_precedes_results(tmp_path, qa
     viewer.resize(1280, 720)
     viewer.show()
     qapp.processEvents()
-    assert viewer.primary_controls.geometry().left() < viewer.results_menu_button.geometry().left()
-    group_gap = viewer.results_menu_button.geometry().left() - viewer.primary_controls.geometry().right() - 1
+    assert viewer.primary_controls.geometry().left() < viewer.reference_label.geometry().left()
+    group_gap = viewer.reference_label.geometry().left() - viewer.primary_controls.geometry().right() - 1
     assert 10 <= group_gap <= 14
 
     for window, off_surface, off_ink in (
@@ -3599,7 +3606,7 @@ def test_viewer_playback_controls_are_accessible_steppers_and_exclusive_modes(tm
     from calibfreehands.visualization.comparison import ComparisonViewer
 
     viewer = ComparisonViewer(_session(tmp_path, 2))
-    assert viewer.speed_value_label.text() == "1.0×"
+    assert viewer.speed_value_label.text() == "1.0\u00d7"
     assert viewer.speed_down_button.isEnabled()
     assert viewer.speed_up_button.isEnabled()
     assert viewer.mode_switch.isCheckable()
@@ -3842,20 +3849,21 @@ def test_active_dropdown_filter_handles_qwindow_targets_without_widget_api_calls
     viewer.close()
 
 
-def test_hover_menu_becomes_latched_by_click_and_closes_on_action(tmp_path, qapp):
+def test_more_menu_submenus_open_and_annotation_action_closes_menu(tmp_path, qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from calibfreehands.visualization.comparison import ComparisonViewer
 
     viewer = ComparisonViewer(_session(tmp_path, 2))
     viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
-    button = viewer.annotation_button
+    viewer.more_menu.popup(viewer.more_button.mapToGlobal(QPoint(0, viewer.more_button.height())))
+    qapp.processEvents()
+    assert viewer.more_menu.isVisible()
     menu = viewer.annotation_menu
-    QTest.mouseMove(viewer.views, QPoint(40, 40)); qapp.processEvents()
-    QTest.mouseMove(button, button.rect().center()); qapp.processEvents()
-    assert menu.isVisible()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton); qapp.processEvents()
-    QTest.mouseMove(viewer.views, QPoint(40, 40)); qapp.processEvents()
+    parent_action = next(action for action in viewer.more_menu.actions()
+                         if action.menu() is viewer.annotation_menu)
+    assert parent_action.menu() is menu
+    menu.popup(QPoint(200, 200)); qapp.processEvents()
     assert menu.isVisible()
     action = next(action for action in menu.actions() if action.isCheckable())
     QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center())
@@ -3864,33 +3872,22 @@ def test_hover_menu_becomes_latched_by_click_and_closes_on_action(tmp_path, qapp
     viewer.close()
 
 
-def test_clicked_menu_stays_latched_until_second_toggle_or_escape(tmp_path, qapp):
-    from PySide6.QtCore import QPoint, Qt
+def test_more_menu_exposes_hud_settings_and_visibility_toggle(tmp_path, qapp):
+    from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QStyle, QStyleOptionToolButton
     from calibfreehands.visualization.comparison import ComparisonViewer
 
     viewer = ComparisonViewer(_session(tmp_path, 2))
     viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
-    button = viewer.hud_button
-    option = QStyleOptionToolButton(); button.initStyleOption(option)
-    arrow = button.style().subControlRect(QStyle.ComplexControl.CC_ToolButton, option,
-                                          QStyle.SubControl.SC_ToolButtonMenu, button)
-    arrow_position = arrow.center()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=arrow_position); qapp.processEvents()
-    assert viewer.hud_menu.isVisible() and viewer._hover_menu_latched
-    QTest.mouseMove(viewer.views, QPoint(40, 40)); qapp.processEvents()
-    assert viewer.hud_menu.isVisible()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=arrow_position); qapp.processEvents()
-    assert not viewer.hud_menu.isVisible()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=arrow_position); qapp.processEvents()
-    assert viewer.hud_menu.isVisible()
-    QTest.keyClick(viewer.hud_menu, Qt.Key.Key_Escape); qapp.processEvents()
-    assert not viewer.hud_menu.isVisible()
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=arrow_position); qapp.processEvents()
-    assert viewer.hud_menu.isVisible()
-    QTest.mouseClick(viewer.playback_buttons[-1], Qt.MouseButton.LeftButton); qapp.processEvents()
-    assert not viewer.hud_menu.isVisible() and not viewer._hover_menu_latched
+    assert viewer.hud_visibility_action.isCheckable()
+    assert viewer.hud_visibility_action.isChecked()
+    QTest.mouseClick(viewer.more_button, Qt.MouseButton.LeftButton); qapp.processEvents()
+    QTest.mouseClick(viewer.more_menu, Qt.MouseButton.LeftButton,
+                     pos=viewer.more_menu.actionGeometry(viewer.hud_visibility_action).center())
+    qapp.processEvents()
+    assert not viewer.hud_button.isChecked()
+    assert all(panel.isHidden() for panel in (viewer.overlay_panel, *viewer.split_panels))
+    assert "HUD Settings" in [action.text() for action in viewer.more_menu.actions()]
     viewer.close()
 
 
@@ -3942,7 +3939,7 @@ def test_compact_presentation_explains_disabled_options_and_hud_background_defau
 
     viewer = ComparisonViewer(_session(tmp_path, 2))
     assert "f@5" not in viewer.metric_checks
-    assert viewer.results_menu_button.text() == "Visible (2/2)"
+    assert viewer.results_menu_button.text() == "Results"
     assert viewer.error_vectors_button.text() == "Error vectors: Off"
     assert viewer.overlay_panel.background == "none"
     assert "transparent" in viewer.overlay_panel.card.styleSheet()
@@ -3951,23 +3948,17 @@ def test_compact_presentation_explains_disabled_options_and_hud_background_defau
     viewer.close()
 
 
-def test_toolbutton_menu_opens_immediately_and_closes_when_pointer_leaves(tmp_path, qapp):
-    from PySide6.QtCore import QPoint, Qt
-    from PySide6.QtTest import QTest
+def test_results_and_error_types_are_primary_toolbar_controls(tmp_path, qapp):
     from calibfreehands.visualization.comparison import ComparisonViewer
 
     viewer = ComparisonViewer(_session(tmp_path, 2))
     viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
-    button = viewer.metric_menu_button
-    QTest.mouseMove(viewer.views, QPoint(40, 40)); qapp.processEvents()
-    QTest.mouseMove(button, button.rect().center())
-    qapp.processEvents()
-    assert viewer.metric_menu.isVisible()
-    QTest.mouseMove(viewer.metric_menu, viewer.metric_menu.rect().center()); qapp.processEvents()
-    assert viewer.metric_menu.isVisible()
-    QTest.mouseMove(viewer.views, QPoint(40, 40))
-    qapp.processEvents()
-    assert not viewer.metric_menu.isVisible()
+    assert viewer.toolbar.indexOf(viewer.results_menu_button) >= 0
+    assert viewer.toolbar.indexOf(viewer.metric_menu_button) >= 0
+    assert viewer.results_menu_button.text() == "Results"
+    assert viewer.metric_menu_button.text() == "Error Types"
+    assert all(action.menu() not in (viewer.results_menu, viewer.metric_menu)
+               for action in viewer.more_menu.actions())
     viewer.close()
 
 
@@ -4255,4 +4246,431 @@ def test_detach_merge_and_reattach_preserve_unlinked_group_camera_state(tmp_path
         actual = view.cameraParams()
         assert actual["azimuth"] == pytest.approx(selected_gt_pose["azimuth"])
         assert actual["elevation"] == pytest.approx(selected_gt_pose["elevation"])
+    viewer.close()
+
+
+def test_detached_3d_keeps_hud_default_and_shared_hud_toggle(tmp_path, qapp):
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.detach_result("cfg-0")
+    workspace = next(item for item in viewer._detached_windows if item.views)
+    assert workspace.window.centralWidget().layout().count() == 1
+    assert workspace.panel.isVisible()
+    viewer._set_hud_visible(False)
+    qapp.processEvents()
+    assert not workspace.panel.isVisible()
+    viewer._set_hud_visible(True)
+    qapp.processEvents()
+    assert workspace.panel.isVisible()
+    viewer.close()
+
+
+def test_detached_windows_are_unowned_and_source_panel_has_no_duplicate_detach_arrow(tmp_path, qapp):
+    import ctypes
+    import sys
+    from PySide6.QtCore import Qt
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    assert viewer.testAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    assert viewer.overlay_surfaces["source-media"].detach_source_button is None
+    viewer.detach_result("cfg-0")
+    workspace = next(item for item in viewer._detached_windows if item.views)
+    if sys.platform == "win32":
+        assert ctypes.windll.user32.GetWindow(int(workspace.window.winId()), 4) == 0
+    viewer.close()
+
+
+def test_camera_link_control_is_a_toggle_in_primary_controls(tmp_path, qapp):
+    from calibfreehands.visualization.comparison import ComparisonViewer, _ModeSwitch
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    assert isinstance(viewer.camera_link_switch, _ModeSwitch)
+    assert viewer.camera_link_switch.isChecked()
+    assert viewer.camera_link_switch.accessibleName() == "Angle Sync"
+    assert viewer.camera_link_label.text() == "Angle Sync"
+    assert "viewing angle" in viewer.camera_link_switch.toolTip().lower()
+    assert viewer.labels_label.text() == "Scale (cm)"
+    assert viewer.camera_link_selector.parentWidget() is viewer.primary_controls
+    assert viewer.more_menu.actions()[0].text() == "Detach All"
+    assert viewer.more_menu.actions()[1].text() == "Detach Source Media"
+    viewer.close()
+
+
+def test_detached_source_controls_overlay_without_changing_media_area_size(tmp_path, qapp):
+    from PySide6.QtWidgets import QGridLayout
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.detach_source_media()
+    workspace = next(item for item in viewer._detached_windows if item.source_canvas is not None)
+    presentation = workspace.source_presentation
+    assert isinstance(presentation.layout(), QGridLayout)
+    qapp.processEvents()
+    media_size = workspace.source_canvas.size()
+    assert viewer.chrome.parentWidget() is presentation
+    assert viewer.chrome.geometry().bottom() >= media_size.height() - 1
+    viewer.chrome.hide(); qapp.processEvents()
+    assert workspace.source_canvas.size() == media_size
+    viewer.chrome.show(); qapp.processEvents()
+    assert workspace.source_canvas.size() == media_size
+    viewer.close()
+
+
+def test_active_detached_window_alone_toggles_fullscreen_and_restores_geometry(tmp_path, qapp):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.detach_result("cfg-0"); qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if item.views)
+    normal_geometry = workspace.window.geometry()
+    margins = workspace.window.centralWidget().layout().contentsMargins()
+    assert (margins.left(), margins.top(), margins.right(), margins.bottom()) == (0, 0, 0, 0)
+    assert viewer.hud_visible and workspace.panel.isVisible()
+    assert workspace.views[0].geometry() == workspace.window.centralWidget().rect()
+    QTest.keyClick(workspace.window, Qt.Key.Key_F11)
+    qapp.processEvents()
+    assert workspace.window.isFullScreen()
+    assert not viewer.isFullScreen()
+    QTest.keyClick(workspace.window, Qt.Key.Key_Escape)
+    qapp.processEvents()
+    assert not workspace.window.isFullScreen()
+    assert workspace.window.geometry() == normal_geometry
+    viewer.close()
+
+
+def test_detached_window_spawns_near_hud_release_and_clamps_titlebar(tmp_path, qapp):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    release = viewer.mapToGlobal(QPoint(320, 240))
+    expected = release + QPoint(18, 12)
+    viewer.detach_result("cfg-0", position=expected)
+    qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if item.views)
+    assert (workspace.window.frameGeometry().topLeft() - expected).manhattanLength() <= 8
+    screen = qapp.screenAt(workspace.window.frameGeometry().topLeft())
+    assert screen is not None
+    available = screen.availableGeometry()
+    frame = workspace.window.frameGeometry()
+    assert frame.top() <= available.bottom() - 30
+    assert frame.left() <= available.right() - min(240, frame.width()) + 1
+    viewer.close()
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900), (1920, 1080)])
+def test_primary_toolbar_fits_without_clipping_at_exhibition_sizes(tmp_path, qapp, size):
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 4))
+    viewer.resize(*size); viewer.show(); qapp.processEvents()
+    toolbar_width = viewer.toolbar.sizeHint().width()
+    assert toolbar_width <= viewer.width() - 12
+    for widget in (viewer.mode_selector, viewer.space_mode_selector, viewer.labels_selector,
+                   viewer.camera_link_selector, viewer.more_button):
+        assert widget.geometry().left() >= 0
+        assert widget.geometry().right() < viewer.width()
+    viewer.close()
+
+
+
+def test_windows_move_filter_merges_only_on_native_move_session_end(monkeypatch, qapp):
+    import ctypes
+    from ctypes import wintypes
+    import calibfreehands.visualization.windows_workspace as native
+
+    class Pointer:
+        def __init__(self, address):
+            self.address = address
+
+        def __int__(self):
+            return self.address
+
+    class Controller:
+        def __init__(self):
+            self.targets = []
+            self.merges = []
+
+        def _set_native_workspace_drop_target(self, group_id):
+            self.targets.append(group_id)
+
+        def _workspace_group_for_hwnd(self, hwnd):
+            return "source-group" if hwnd == 0x1234 else None
+
+        def _merge_native_workspace_drop(self, source, target):
+            self.merges.append((source, target))
+
+    monkeypatch.setattr(native, "IS_WINDOWS", True)
+    monkeypatch.setattr(native, "workspace_target_behind", lambda _controller, _hwnd: "target-group")
+    controller = Controller()
+    event_filter = native.WindowsWorkspaceMoveFilter(controller)
+
+    def dispatch(message_id):
+        message = wintypes.MSG()
+        message.hWnd = 0x1234
+        message.message = message_id
+        return event_filter.nativeEventFilter(b"windows_generic_MSG", Pointer(ctypes.addressof(message)))
+
+    assert dispatch(event_filter.WM_ENTERSIZEMOVE) == (False, 0)
+    dispatch(event_filter.WM_MOVING)
+    assert controller.targets[-1] == "target-group"
+    dispatch(event_filter.WM_EXITSIZEMOVE)
+    qapp.processEvents()
+    assert controller.targets[-1] is None
+    assert controller.merges == [("source-group", "target-group")]
+
+
+def test_windows_move_filter_does_not_merge_after_native_resize(monkeypatch, qapp):
+    import ctypes
+    from ctypes import wintypes
+    import calibfreehands.visualization.windows_workspace as native
+
+    class Pointer:
+        def __init__(self, address):
+            self.address = address
+
+        def __int__(self):
+            return self.address
+
+    class Controller:
+        def __init__(self):
+            self.merges = []
+
+        def _set_native_workspace_drop_target(self, _group_id):
+            pass
+
+        def _workspace_group_for_hwnd(self, _hwnd):
+            return "source-group"
+
+        def _merge_native_workspace_drop(self, *groups):
+            self.merges.append(groups)
+
+    monkeypatch.setattr(native, "IS_WINDOWS", True)
+    monkeypatch.setattr(native, "workspace_target_behind", lambda *_args: "target-group")
+    controller = Controller()
+    event_filter = native.WindowsWorkspaceMoveFilter(controller)
+
+    def dispatch(message_id):
+        message = wintypes.MSG()
+        message.hWnd = 0x1234
+        message.message = message_id
+        return event_filter.nativeEventFilter(b"windows_generic_MSG", Pointer(ctypes.addressof(message)))
+
+    dispatch(event_filter.WM_ENTERSIZEMOVE)
+    dispatch(event_filter.WM_SIZING)
+    dispatch(event_filter.WM_EXITSIZEMOVE)
+    qapp.processEvents()
+    assert controller.merges == []
+
+
+
+def test_windows_move_filter_rejects_sc_size_even_without_wm_sizing(monkeypatch, qapp):
+    import ctypes
+    from ctypes import wintypes
+    import calibfreehands.visualization.windows_workspace as native
+
+    class Controller:
+        def __init__(self):
+            self.merges = []
+        def _set_native_workspace_drop_target(self, _group_id):
+            pass
+        def _workspace_group_for_hwnd(self, _hwnd):
+            return "source"
+        def _merge_native_workspace_drop(self, *groups):
+            self.merges.append(groups)
+
+    monkeypatch.setattr(native, "IS_WINDOWS", True)
+    monkeypatch.setattr(native, "workspace_target_behind", lambda *_args: "target")
+    controller = Controller()
+    event_filter = native.WindowsWorkspaceMoveFilter(controller)
+
+    def dispatch(message_id, wparam=0):
+        message = wintypes.MSG()
+        message.hWnd = 0x1234
+        message.message = message_id
+        message.wParam = wparam
+        return event_filter.nativeEventFilter(b"windows_generic_MSG", int(ctypes.addressof(message)))
+
+    dispatch(event_filter.WM_SYSCOMMAND, event_filter.SC_SIZE | 6)
+    dispatch(event_filter.WM_ENTERSIZEMOVE)
+    dispatch(event_filter.WM_EXITSIZEMOVE)
+    qapp.processEvents()
+    assert controller.merges == []
+    assert event_filter._interaction == "idle"
+
+
+def test_native_split_reattach_slot_displaces_only_the_target_occupant():
+    from calibfreehands.visualization.comparison import ComparisonViewer
+    source = ["result:a", "result:b", "result:c"]
+    assert ComparisonViewer._split_reattach_order(source, ["result:d"], 1) == [
+        "result:a", "result:d", "result:c", "result:b"]
+    assert ComparisonViewer._split_reattach_order(source, ["result:d"], 3) == [
+        "result:a", "result:b", "result:c", "result:d"]
+
+
+@pytest.mark.parametrize(("slot", "expected"), [
+    (0, ["cfg-1", "cfg-0", "cfg-2"]),
+    (1, ["cfg-0", "cfg-1", "cfg-2"]),
+    (2, ["cfg-0", "cfg-2", "cfg-1"]),
+])
+def test_native_overlay_reattach_uses_drop_insertion_slot_and_persists_order(
+        tmp_path, qapp, slot, expected):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 3))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.detach_result("cfg-1"); qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if "result:cfg-1" in item.members)
+    main = viewer._main_workspace_group()
+    visible = ["cfg-0", "cfg-2"]
+    panel = viewer.overlay_panel
+    panel.body_layout.activate()
+    first = panel.group_widgets[visible[0]].geometry().center()
+    second = panel.group_widgets[visible[1]].geometry().center()
+    ys = [first.y() - 8, (first.y() + second.y()) // 2, second.y() + 8]
+    drop = panel.body.mapToGlobal(QPoint(panel.body.width() // 2, ys[slot]))
+
+    viewer._preview_native_workspace_drop(workspace.group_id, main.group_id, drop)
+    assert panel.insertion_marker.isVisible()
+    viewer._complete_native_workspace_drop(workspace.group_id, main.group_id, drop)
+    qapp.processEvents()
+    assert viewer._workspace_model.owner("result:cfg-1").host == "main"
+    assert viewer.result_order_ids == expected
+    assert not panel.insertion_marker.isVisible()
+    viewer.set_mode("split"); viewer.set_mode("overlay")
+    assert viewer.result_order_ids == expected
+    viewer.close()
+
+
+def test_native_overlay_reattach_keeps_an_incoming_group_contiguous(tmp_path, qapp):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 4))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.detach_result("cfg-1"); viewer.detach_result("cfg-3"); qapp.processEvents()
+    group_ids = {item.members[0]: item.group_id for item in viewer._detached_windows}
+    incoming_group = viewer.merge_workspace_groups(group_ids["result:cfg-1"], group_ids["result:cfg-3"])
+    qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if item.group_id == incoming_group)
+    main = viewer._main_workspace_group()
+    panel = viewer.overlay_panel
+    panel.body_layout.activate()
+    first = panel.group_widgets["cfg-0"].geometry().center()
+    second = panel.group_widgets["cfg-2"].geometry().center()
+    drop = panel.body.mapToGlobal(QPoint(panel.body.width() // 2, (first.y() + second.y()) // 2))
+
+    viewer._complete_native_workspace_drop(workspace.group_id, main.group_id, drop)
+    assert viewer.result_order_ids == ["cfg-0", "cfg-1", "cfg-3", "cfg-2"]
+    viewer.close()
+
+
+
+
+@pytest.mark.parametrize("mode", ["overlay", "split"])
+def test_native_result_drop_onto_main_source_preserves_unique_source(tmp_path, qapp, mode):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+    from calibfreehands.visualization.workspace import SOURCE_PANEL_ID
+
+    viewer = ComparisonViewer(_session(tmp_path, 3))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.set_mode(mode)
+    viewer.detach_result("cfg-1"); qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if "result:cfg-1" in item.members)
+    main = viewer._main_workspace_group()
+    if mode == "overlay":
+        target = viewer.overlay_surfaces[SOURCE_PANEL_ID]
+        point = target.mapToGlobal(QPoint(target.width() // 2, target.height() // 2))
+    else:
+        target = viewer.split_surfaces[SOURCE_PANEL_ID]
+        point = target.mapToGlobal(QPoint(target.width() // 2, target.height() // 2))
+
+    viewer._preview_native_workspace_drop(workspace.group_id, main.group_id, point)
+    assert viewer._native_workspace_drop_plan is not None
+    viewer._complete_native_workspace_drop(workspace.group_id, main.group_id, point)
+    main = viewer._main_workspace_group()
+    assert viewer._workspace_model.owner(SOURCE_PANEL_ID).host == "main"
+    assert viewer._workspace_model.owner("result:cfg-1").host == "main"
+    assert viewer._workspace_model.composition(main.group_id) == "source-split"
+    assert len([panel_id for group in viewer._workspace_model.snapshot()
+                for panel_id in group.members if panel_id == SOURCE_PANEL_ID]) == 1
+    viewer.close()
+
+def test_native_source_drop_onto_main_3d_restores_source_result_composition(tmp_path, qapp):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+    from calibfreehands.visualization.workspace import SOURCE_PANEL_ID
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.detach_source_media(); qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if SOURCE_PANEL_ID in item.members)
+    main = viewer._main_workspace_group()
+    point = viewer.overlay_view.mapToGlobal(
+        QPoint(viewer.overlay_view.width() // 2, viewer.overlay_view.height() // 2))
+
+    viewer._complete_native_workspace_drop(workspace.group_id, main.group_id, point)
+    main = viewer._main_workspace_group()
+    assert viewer._workspace_model.owner(SOURCE_PANEL_ID).host == "main"
+    assert viewer._workspace_model.composition(main.group_id) == "source-split"
+    viewer.close()
+
+def test_native_split_reattach_to_occupied_cell_moves_occupant_to_open_cell(tmp_path, qapp):
+    from PySide6.QtCore import QPoint
+    from calibfreehands.visualization.comparison import ComparisonViewer
+
+    viewer = ComparisonViewer(_session(tmp_path, 4))
+    viewer.resize(1280, 800); viewer.show(); qapp.processEvents()
+    viewer.detach_source_media()
+    viewer.detach_result("cfg-3")
+    viewer.set_mode("split"); qapp.processEvents()
+    workspace = next(item for item in viewer._detached_windows if "result:cfg-3" in item.members)
+    main = viewer._main_workspace_group()
+    target = viewer.split_surfaces["result:cfg-1"]
+    drop = target.mapToGlobal(QPoint(target.width() // 2, target.height() // 2))
+
+    viewer._preview_native_workspace_drop(workspace.group_id, main.group_id, drop)
+    assert viewer._split_feedback_label.isVisible()
+    assert "enters cell 2" in viewer._split_feedback_label.text()
+    assert "moves to cell 4" in viewer._split_feedback_label.text()
+    viewer._complete_native_workspace_drop(workspace.group_id, main.group_id, drop)
+    qapp.processEvents()
+    assert viewer._visible_split_panel_ids() == [
+        "result:cfg-0", "result:cfg-3", "result:cfg-2", "result:cfg-1"]
+    viewer.set_mode("overlay"); viewer.set_mode("split")
+    assert viewer._visible_split_panel_ids() == [
+        "result:cfg-0", "result:cfg-3", "result:cfg-2", "result:cfg-1"]
+    viewer.close()
+
+def test_detach_all_reconciles_existing_detached_and_overlay_groups(tmp_path, qapp):
+    from calibfreehands.visualization.comparison import ComparisonViewer
+    from calibfreehands.visualization.workspace import SOURCE_PANEL_ID
+
+    viewer = ComparisonViewer(_session(tmp_path, 2))
+    viewer.detach_all()
+    group_for = {workspace.members[0]: workspace.group_id for workspace in viewer._detached_windows}
+    overlay_group = viewer.merge_workspace_groups(group_for["result:cfg-0"], group_for["result:cfg-1"])
+    assert len(viewer._detached_windows) == 2
+
+    viewer.detach_all()
+
+    assert len(viewer._detached_windows) == 3
+    assert {workspace.members for workspace in viewer._detached_windows} == {
+        (SOURCE_PANEL_ID,), ("result:cfg-0",), ("result:cfg-1",)
+    }
+    assert viewer._workspace_model.group(overlay_group).members in {
+        ("result:cfg-0",), ("result:cfg-1",)
+    }
+    assert viewer._workspace_model.validate()
+    viewer.detach_all()
+    assert len(viewer._detached_windows) == 3
+    assert viewer._workspace_model.validate()
     viewer.close()

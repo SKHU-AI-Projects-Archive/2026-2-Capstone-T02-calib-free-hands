@@ -24,17 +24,6 @@ class _PanelSurface(QWidget):
         layout.setSpacing(0)
         layout.addWidget(content, 0, 0)
         self.detach_source_button = None
-        if panel_id == "source-media":
-            self.detach_source_button = QToolButton(self)
-            self.detach_source_button.setText("↗")
-            self.detach_source_button.setFixedSize(30, 28)
-            self.detach_source_button.setToolTip("Detach Source Media and shared Viewer controls")
-            self.detach_source_button.setAccessibleName("Detach Source Media")
-            self.detach_source_button.setStyleSheet(
-                "QToolButton { background: palette(window); border: 1px solid palette(mid); }"
-                "QToolButton:hover { border-color: palette(highlight); }")
-            layout.addWidget(self.detach_source_button, 0, 0,
-                             Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
 
 class _SwapSplitterHandle(QSplitterHandle):
@@ -467,6 +456,23 @@ class _ViewportPanel(QWidget):
         self.insertion_marker.show()
         self.insertion_marker.raise_()
 
+    def insertion_slot_at(self, global_position, result_order):
+        """Return the visible result IDs and HUD insertion slot for a global point."""
+        self.body_layout.activate()
+        point = self.body.mapFromGlobal(global_position)
+        if not self.body.rect().contains(point):
+            self.clear_insertion_marker()
+            return None
+        visible_ids = [configuration_id for configuration_id in result_order
+                       if configuration_id in self.group_widgets
+                       and not self.group_widgets[configuration_id].isHidden()
+                       and self.group_widgets[configuration_id].geometry().isValid()]
+        centers = [self.group_widgets[configuration_id].geometry().center().y()
+                   for configuration_id in visible_ids]
+        insertion = next((index for index, center_y in enumerate(centers)
+                          if point.y() < center_y), len(visible_ids))
+        return visible_ids, insertion
+
     def clear_insertion_marker(self):
         self.insertion_marker.hide()
 
@@ -699,28 +705,20 @@ class _ResultDragHandle(QToolButton):
         self.viewer._panel_reorder_active = True
         panel = self.panel or (self.viewer.overlay_panel if self.viewer.mode == "overlay" else
                                self.viewer.split_panels[self.viewer._configuration_index(self.configuration_id)])
-        body_y = panel.body.mapFromGlobal(global_position).y()
-        if not panel.body.rect().contains(panel.body.mapFromGlobal(global_position)):
+        result_order = ([panel_id.removeprefix("result:")
+                         for panel_id in self.viewer._workspace_model.group(panel.workspace_group_id).result_panel_ids]
+                        if getattr(panel, "is_detached_group", False)
+                        else self.viewer.result_order_ids)
+        slot = panel.insertion_slot_at(global_position, result_order)
+        if slot is None:
             self._drop_target = None
-            panel.clear_insertion_marker()
             group_id = (panel.workspace_group_id if getattr(panel, "is_detached_group", False)
                         else (self.viewer._main_workspace_group().group_id
                               if self.viewer._main_workspace_group() is not None else "main"))
             self.viewer._show_workspace_drop_feedback_at(global_position, group_id)
             return
         self.viewer._clear_workspace_drop_feedback()
-        panel.body_layout.activate()
-        result_order = ([panel_id.removeprefix("result:")
-                         for panel_id in self.viewer._workspace_model.group(panel.workspace_group_id).result_panel_ids]
-                        if getattr(panel, "is_detached_group", False)
-                        else self.viewer.result_order_ids)
-        visible_ids = [config_id for config_id in result_order
-                       if config_id in panel.group_widgets
-                       and not panel.group_widgets[config_id].isHidden()
-                       and panel.group_widgets[config_id].geometry().isValid()]
-        insertion = len(visible_ids)
-        centers = [panel.group_widgets[config_id].geometry().center().y() for config_id in visible_ids]
-        insertion = next((position for position, center_y in enumerate(centers) if body_y < center_y), insertion)
+        visible_ids, insertion = slot
         self._drop_target = (visible_ids, insertion) if visible_ids else None
         panel.set_insertion_marker(visible_ids, insertion)
 

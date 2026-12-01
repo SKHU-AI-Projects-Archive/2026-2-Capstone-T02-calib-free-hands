@@ -12,8 +12,8 @@ import numpy as np
 import pyqtgraph as pg
 import pyqtgraph.opengl as gl
 from PySide6.QtCore import (QEvent, QObject, QPoint, Qt, QTimer, QSignalBlocker, QRectF, QSize,
-                            QVariantAnimation, QRunnable, QThreadPool, Signal, QMimeData)
-from PySide6.QtGui import (QAction, QActionGroup, QDrag, QImage, QWindow, QIcon, QPainter,
+                            QVariantAnimation, QRunnable, QThreadPool, Signal)
+from PySide6.QtGui import (QAction, QActionGroup, QImage, QWindow, QIcon, QPainter,
                            QPainterPath, QPen, QPixmap, QPalette, QColor)
 from PySide6.QtWidgets import (
     QApplication, QAbstractButton, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QGridLayout,
@@ -36,6 +36,7 @@ from .comparison_presentation import (_JointAnnotationLayer, _ViewportPanel, _Pa
                                       _ResultDragHandle, _SplitPanelReorderController, _SwapSplitter)
 from .playback import PlaybackClock
 from .workspace import SOURCE_PANEL_ID, WorkspaceGroup, WorkspaceModel
+from .windows_workspace import IS_WINDOWS, WindowsWorkspaceMoveFilter, _write_native_trace
 
 METRIC_FIELDS = ("source_identity", "reference_result_id", "candidate_result_id", "candidate_name", "metric_id",
                  "metric_name", "category", "protocol_version", "frame_index", "timestamp_s", "hand",
@@ -689,6 +690,7 @@ class _DetachedWorkspace:
     group_id: str
     window: QMainWindow
     source_canvas: _OverlayCanvas | None
+    source_presentation: QWidget | None
     views: list
     panel: _ViewportPanel | None
     members: tuple[str, ...]
@@ -702,75 +704,13 @@ class _DetachedWorkspace:
         return tuple(self)[index]
 
 
-class _WorkspaceDragGrip(QToolButton):
-    """Compact drag handle that leaves native top-level resize behavior intact."""
-
-    MIME_TYPE = "application/x-calibfreehands-workspace"
-
-    def __init__(self, group_id, title, parent=None):
-        super().__init__(parent)
-        self.group_id = group_id
-        self._press_position = None
-        self.setText("↕")
-        self.setToolTip("Drag this workspace onto another Viewer window to combine them")
-        self.setAccessibleName(f"Move workspace {title}")
-        self.setFixedSize(30, 26)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            self._press_position = event.position().toPoint()
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event):
-        if (self._press_position is not None
-                and event.buttons() & Qt.MouseButton.LeftButton
-                and (event.position().toPoint() - self._press_position).manhattanLength()
-                >= QApplication.startDragDistance()):
-            drag = QDrag(self)
-            data = QMimeData()
-            data.setData(self.MIME_TYPE, self.group_id.encode("utf-8"))
-            drag.setMimeData(data)
-            drag.exec(Qt.DropAction.MoveAction)
-            self._press_position = None
-            event.accept()
-            return
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event):
-        self._press_position = None
-        super().mouseReleaseEvent(event)
-
-
 class _WorkspaceDropArea(QWidget):
-    def __init__(self, controller, group_id, parent=None):
-        super().__init__(parent)
-        self.controller = controller
-        self.group_id = group_id
-        self.setAcceptDrops(True)
-
-    def dragEnterEvent(self, event):
-        if event.mimeData().hasFormat(_WorkspaceDragGrip.MIME_TYPE):
-            self.controller._set_workspace_drop_feedback(self.group_id, True)
-            event.acceptProposedAction()
-        else:
-            event.ignore()
-
-    def dragLeaveEvent(self, event):
-        self.controller._set_workspace_drop_feedback(self.group_id, False)
-        super().dragLeaveEvent(event)
-
-    def dropEvent(self, event):
-        source_group_id = bytes(event.mimeData().data(_WorkspaceDragGrip.MIME_TYPE)).decode("utf-8")
-        self.controller._set_workspace_drop_feedback(self.group_id, False)
-        self.controller.merge_workspace_groups(source_group_id, self.group_id)
-        event.acceptProposedAction()
+    """Detached presentation root used for native workspace-target feedback."""
 
 
 class _WorkspaceWindow(QMainWindow):
     def __init__(self, controller, group_id, title):
-        super().__init__(controller, Qt.WindowType.Window)
+        super().__init__(None, Qt.WindowType.Window)
         self.controller = controller
         self.group_id = group_id
         self._closing_for_transition = False
@@ -785,6 +725,15 @@ class _WorkspaceWindow(QMainWindow):
 class ComparisonViewer(QWidget):
     def __init__(self, session_path: Path | list[ResultBundle]):
         super().__init__()
+        self._panel_reorder_active = False
+        self._hover_menu_target = None
+        self._hover_button_entered = False
+        self._opening_menu_by_hover = False
+        self._hover_menu_latched = False
+        self._last_pointer_position = None
+        self._last_pointer_widget = None
+        self._native_workspace_drop_plan = None
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.bundle_results = list(session_path) if isinstance(session_path, (list, tuple)) else None
         self.session_path = None if self.bundle_results is not None else Path(session_path).resolve()
         self.session, entries = _comparison_results(session_path)
@@ -818,6 +767,9 @@ class ComparisonViewer(QWidget):
         self._workspace_model = WorkspaceModel(tuple(config["id"] for config in self.configurations))
         self._camera_linked = True
         self._workspace_drop_group_id = None
+        self._native_move_filter = WindowsWorkspaceMoveFilter(self) if IS_WINDOWS else None
+        if self._native_move_filter is not None:
+            QApplication.instance().installNativeEventFilter(self._native_move_filter)
         frame_counts = {loaded.frame_count for loaded in self.loaded_results}
         frame_indices = [loaded.result.frame_indices for loaded in self.loaded_results]
         timestamps = [loaded.result.timestamps for loaded in self.loaded_results]
@@ -890,7 +842,6 @@ class ComparisonViewer(QWidget):
             "source-media": _PanelSurface("source-media", self.source_overlay),
             "overlay-3d": _PanelSurface("overlay-3d", self.overlay_view),
         }
-        self.overlay_surfaces[SOURCE_PANEL_ID].detach_source_button.clicked.connect(self.detach_source_media)
         for panel_id in self.overlay_panel_order:
             overlay_splitter.addWidget(self.overlay_surfaces[panel_id])
         overlay_splitter.setStretchFactor(0, 1)
@@ -911,12 +862,20 @@ class ComparisonViewer(QWidget):
         self.split_source_overlay = _OverlayCanvas(self.loaded_results[0])
         self.split_source_overlay.setMinimumSize(340, 260)
         self.split_surfaces = {"source-media": _PanelSurface("source-media", self.split_source_overlay)}
-        self.split_surfaces[SOURCE_PANEL_ID].detach_source_button.clicked.connect(self.detach_source_media)
         for index, config in enumerate(self.configurations):
             self.split_surfaces[f"result:{config['id']}"] = _PanelSurface(
                 f"result:{config['id']}", self.split_views[index])
         self._split_source_feedback = QFrame(self.split_widget)
         self._split_target_feedback = QFrame(self.split_widget)
+        self._split_feedback_label = QLabel(self._split_target_feedback)
+        self._split_feedback_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._split_feedback_label.setWordWrap(True)
+        self._split_feedback_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._split_feedback_label.setStyleSheet(
+            "QLabel { color: #202124; background: rgba(255, 255, 255, 225); "
+            "border: 1px solid #68717c; border-radius: 4px; padding: 5px; }"
+        )
+        self._split_feedback_label.hide()
         for feedback in (self._split_source_feedback, self._split_target_feedback):
             feedback.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             feedback.setStyleSheet("QFrame { background: transparent; border: 3px solid palette(highlight); }")
@@ -974,16 +933,32 @@ class ComparisonViewer(QWidget):
         labels_layout = QHBoxLayout(self.labels_selector)
         labels_layout.setContentsMargins(0, 0, 0, 0)
         labels_layout.setSpacing(6)
-        self.labels_label = QLabel("Labels")
+        self.labels_label = QLabel("Scale (cm)")
         self.labels_switch = _ModeSwitch(
-            accessible_name="Scale labels",
-            accessible_description="Show or hide numeric centimetre scale labels",
-            tooltip="Scale labels: On",
+            accessible_name="Scale (cm)",
+            accessible_description="Show centimeter scale values on the 3D axes",
+            tooltip="Show centimeter scale values on the 3D axes: On",
         )
         self.labels_switch.setChecked(True)
         self.labels_switch.toggled.connect(self._set_scale_labels)
         labels_layout.addWidget(self.labels_label)
         labels_layout.addWidget(self.labels_switch)
+
+        self.camera_link_selector = QWidget()
+        camera_link_layout = QHBoxLayout(self.camera_link_selector)
+        camera_link_layout.setContentsMargins(0, 0, 0, 0)
+        camera_link_layout.setSpacing(6)
+        self.camera_link_label = QLabel("Angle Sync")
+        self.camera_link_switch = _ModeSwitch(
+            accessible_name="Angle Sync",
+            accessible_description="Synchronize the 3D viewing angle and camera pose",
+            tooltip="Synchronize the 3D viewing angle and camera pose",
+        )
+        self.camera_link_switch.setChecked(True)
+        self.camera_link_switch.toggled.connect(self.set_camera_linked)
+        camera_link_layout.addWidget(self.camera_link_label)
+        camera_link_layout.addWidget(self.camera_link_switch)
+        self.camera_link_checkbox = self.camera_link_switch
 
         self.primary_controls = QFrame()
         self.primary_controls.setFrameShape(QFrame.Shape.NoFrame)
@@ -993,7 +968,7 @@ class ComparisonViewer(QWidget):
         primary_layout.setContentsMargins(5, 3, 5, 3)
         primary_layout.setSpacing(10)
         for control in (self.mode_selector, self.space_mode_selector, self.labels_selector,
-                        self.pin_controls_button):
+                        self.camera_link_selector, self.pin_controls_button):
             primary_layout.addWidget(control)
 
         self.results_menu = QMenu(self)
@@ -1160,23 +1135,26 @@ class ComparisonViewer(QWidget):
         self.hud_button.toggled.connect(self._set_hud_visible)
         self._set_hud_visibility_label(True)
 
-        self.detach_button = QPushButton("Detach All")
-        self.detach_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.detach_button.clicked.connect(self.detach_all)
-        self.detach_source_button = QPushButton("Detach Source")
-        self.detach_source_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.detach_source_button.clicked.connect(self.detach_source_media)
-        self.reattach_all_button = QPushButton("Reattach All")
-        self.reattach_all_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.reattach_all_button.clicked.connect(self.reattach_all)
-        self.reattach_all_button.setEnabled(False)
-        self.camera_link_checkbox = QCheckBox("Link Cameras")
-        self.camera_link_checkbox.setChecked(True)
-        self.camera_link_checkbox.toggled.connect(self.set_camera_linked)
         self.more_menu = QMenu(self)
-        self.more_menu.addAction("Detach All", self.detach_all)
-        self.more_menu.addAction("Detach Source Media", self.detach_source_media)
-        self.more_menu.addAction("Reattach All", self.reattach_all)
+        self.detach_all_action = self.more_menu.addAction("Detach All", self.detach_all)
+        self.detach_source_action = self.more_menu.addAction("Detach Source Media", self.detach_source_media)
+        self.reattach_all_action = self.more_menu.addAction("Reattach All", self.reattach_all)
+        self.reattach_all_action.setEnabled(False)
+        self.separate_source_action = self.more_menu.addAction("Separate Source Media", self._separate_source_media)
+        self.more_menu.aboutToShow.connect(self._refresh_workspace_actions)
+        self.results_menu.setTitle("Results")
+        self.metric_menu.setTitle("Error Types")
+        self.confidence_menu.setTitle("Confidence Display")
+        self.more_menu.addMenu(self.confidence_menu)
+        self.annotation_menu.setTitle("Annotations")
+        self.more_menu.addMenu(self.annotation_menu)
+        self.hud_visibility_action = self.more_menu.addAction("Show HUD")
+        self.hud_visibility_action.setCheckable(True)
+        self.hud_visibility_action.setChecked(True)
+        self.hud_visibility_action.toggled.connect(self.hud_button.setChecked)
+        self.hud_button.toggled.connect(self.hud_visibility_action.setChecked)
+        self.hud_menu.setTitle("HUD Settings")
+        self.more_menu.addMenu(self.hud_menu)
         self.performance_stats_action = self.more_menu.addAction("Playback Stats")
         self.performance_stats_action.setCheckable(True)
         self.performance_stats_action.toggled.connect(self._set_performance_stats)
@@ -1197,17 +1175,10 @@ class ComparisonViewer(QWidget):
         toolbar.setSpacing(7)
         toolbar.addWidget(self.primary_controls)
         toolbar.addSpacing(5)
-        toolbar.addWidget(self.results_menu_button)
         toolbar.addWidget(self.reference_label); toolbar.addWidget(self.reference_selector)
+        toolbar.addWidget(self.results_menu_button)
         toolbar.addWidget(self.metric_menu_button)
-        toolbar.addWidget(self.confidence_menu_button)
-        self.error_vectors_button.setToolTip("Show selected GT versus candidate error vectors")
-        toolbar.addWidget(self.annotation_button); toolbar.addWidget(self.hud_button)
         toolbar.addWidget(self.more_button)
-        toolbar.addWidget(self.detach_button)
-        toolbar.addWidget(self.detach_source_button)
-        toolbar.addWidget(self.reattach_all_button)
-        toolbar.addWidget(self.camera_link_checkbox)
         toolbar.addStretch(1)
         self.toolbar = toolbar
 
@@ -1232,8 +1203,8 @@ class ComparisonViewer(QWidget):
         self.mesh_opacity_slider.valueChanged.connect(self._set_opacity)
         self.mesh_opacity_group = QWidget()
         opacity_layout = QHBoxLayout(self.mesh_opacity_group)
-        opacity_layout.setContentsMargins(0, 0, 0, 0)
-        opacity_layout.setSpacing(4)
+        opacity_layout.setContentsMargins(12, 6, 12, 6)
+        opacity_layout.setSpacing(10)
         opacity_layout.addWidget(self.mesh_opacity_label)
         opacity_layout.addWidget(self.mesh_opacity_slider)
         opacity_layout.addWidget(self.mesh_opacity_value)
@@ -1275,13 +1246,14 @@ class ComparisonViewer(QWidget):
             action = geometry_menu.addAction(label)
             action.setCheckable(True); action.setChecked(check.isChecked()); action.setEnabled(check.isEnabled())
             action.toggled.connect(check.setChecked); check.toggled.connect(action.setChecked)
-        labels_action = geometry_menu.addAction("Scale labels")
+        labels_action = geometry_menu.addAction("Scale (cm)")
         labels_action.setCheckable(True); labels_action.setChecked(True)
         labels_action.toggled.connect(self.labels_switch.setChecked)
         self.labels_switch.toggled.connect(labels_action.setChecked)
         mesh_opacity_action = QWidgetAction(geometry_menu)
         mesh_opacity_action.setDefaultWidget(self.mesh_opacity_group)
         geometry_menu.addAction(mesh_opacity_action)
+        geometry_menu.setMinimumWidth(self.mesh_opacity_group.sizeHint().width() + 12)
         for widget in (self.joint_checkbox, self.bone_checkbox, self.mesh_checkbox,
                        *self.geometry_checks.values(), *self.view_buttons):
             widget.setParent(self)
@@ -1293,8 +1265,8 @@ class ComparisonViewer(QWidget):
                              ("Fit All", "fit_all")):
             camera_menu.addAction(text, lambda _=False, name=method: self._apply_camera_preset(name))
         self.more_menu.addSeparator()
-        self.export_csv_action = self.more_menu.addAction("Export CSV…", self._export_csv)
-        self.export_json_action = self.more_menu.addAction("Export JSON…", self._export_json)
+        self.export_csv_action = self.more_menu.addAction("Export CSV\u2026", self._export_csv)
+        self.export_json_action = self.more_menu.addAction("Export JSON\u2026", self._export_json)
         if self.single_mode:
             self.export_csv_action.setVisible(False)
             self.export_json_action.setVisible(False)
@@ -1355,7 +1327,7 @@ class ComparisonViewer(QWidget):
         speed_group_layout.setSpacing(3)
         self.speed_label = QLabel("Speed")
         speed_group_layout.addWidget(self.speed_label)
-        self.speed_down_button = QToolButton(); self.speed_down_button.setText("▼")
+        self.speed_down_button = QToolButton(); self.speed_down_button.setText("\u25bc")
         self.speed_down_button.setFixedSize(28, 32)
         self.speed_down_button.setAccessibleName("Decrease playback speed")
         self.speed_down_button.setToolTip("Decrease playback speed")
@@ -1363,7 +1335,7 @@ class ComparisonViewer(QWidget):
         self.speed_value_label = QLabel("1.0×")
         self.speed_value_label.setFixedWidth(self.speed_value_label.fontMetrics().horizontalAdvance("1.25×") + 4)
         self.speed_value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.speed_up_button = QToolButton(); self.speed_up_button.setText("▲")
+        self.speed_up_button = QToolButton(); self.speed_up_button.setText("\u25b2")
         self.speed_up_button.setFixedSize(28, 32)
         self.speed_up_button.setAccessibleName("Increase playback speed")
         self.speed_up_button.setToolTip("Increase playback speed")
@@ -1378,6 +1350,7 @@ class ComparisonViewer(QWidget):
 
         self.chrome_text_labels = [
             self.mode_label, self.space_label, self.labels_label, self.reference_label,
+            self.camera_link_label,
             self.playback_label, self.speed_label, self.speed_value_label, self.status,
             self.metric_status, self.performance_stats_label,
         ]
@@ -1390,7 +1363,6 @@ class ComparisonViewer(QWidget):
         exports.addWidget(self.export_json_button)
         layout = QGridLayout(self)
         self._root_layout = layout
-        self.setAcceptDrops(True)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.views, 0, 0)
         self.chrome = QWidget(); chrome_layout = QVBoxLayout(self.chrome); chrome_layout.setContentsMargins(14, 8, 14, 12); chrome_layout.setSpacing(6)
@@ -1412,12 +1384,6 @@ class ComparisonViewer(QWidget):
         self._sync_speed_controls()
         self._sync_play_icon()
         self._panel_reorder_active = False
-        self._hover_menu_target = None
-        self._hover_button_entered = False
-        self._opening_menu_by_hover = False
-        self._hover_menu_latched = False
-        self._last_pointer_position = None
-        self._last_pointer_widget = None
         self.hover_menu_timer = QTimer(self); self.hover_menu_timer.setSingleShot(True); self.hover_menu_timer.setInterval(0)
         self.hover_menu_timer.timeout.connect(self._open_hover_menu)
         self.hover_close_timer = QTimer(self); self.hover_close_timer.setSingleShot(True); self.hover_close_timer.setInterval(0)
@@ -1473,6 +1439,9 @@ class ComparisonViewer(QWidget):
         self.hud_visible = bool(visible)
         for panel in (self.overlay_panel, *self.split_panels):
             panel.setVisible(self.hud_visible)
+        for workspace in self._detached_windows:
+            if workspace.panel is not None:
+                workspace.panel.setVisible(self.hud_visible)
         self._set_hud_visibility_label(self.hud_visible)
 
     def _set_hud_visibility_label(self, visible):
@@ -1498,6 +1467,7 @@ class ComparisonViewer(QWidget):
 
     def _show_controls(self):
         self.chrome.show()
+        self.chrome.raise_()
         if self.timer.isActive() and not self.pin_controls_button.isChecked():
             self.auto_hide_timer.start()
 
@@ -1512,6 +1482,30 @@ class ComparisonViewer(QWidget):
         self.pin_controls_button.setToolTip("Controls pinned" if pinned else "Keep controls visible")
         self.pin_controls_button.setAccessibleDescription(
             "Pinned: controls remain visible" if pinned else "Not pinned: controls may hide during playback")
+
+    def _viewer_window_for_event(self, watched):
+        candidates = []
+        if isinstance(watched, QWidget):
+            candidates.append(watched.window())
+        active = QApplication.activeWindow()
+        if active is not None:
+            candidates.append(active.window())
+        valid = {id(self): self}
+        valid.update({id(workspace.window): workspace.window for workspace in self._detached_windows})
+        return next((valid[id(candidate)] for candidate in candidates if id(candidate) in valid), None)
+
+    @staticmethod
+    def _toggle_fullscreen(window):
+        if window.isFullScreen():
+            normal_geometry = getattr(window, "_fullscreen_restore_geometry", None)
+            window.showNormal()
+            if normal_geometry is not None:
+                window.setGeometry(normal_geometry)
+                QTimer.singleShot(0, lambda target=window, geometry=normal_geometry:
+                                  target.setGeometry(geometry) if target.isVisible() else None)
+            return
+        window._fullscreen_restore_geometry = window.geometry()
+        window.showFullScreen()
 
     def _menu_about_to_show(self, menu):
         if not self._opening_menu_by_hover and menu is getattr(self._hover_menu_target, "menu", lambda: None)():
@@ -1658,9 +1652,23 @@ class ComparisonViewer(QWidget):
         spacing = self.split_grid.spacing()
         return panel_id if distance <= (spacing + 4) ** 2 else None
 
-    def _show_split_drag_feedback(self, source_id, target_id):
+    def _split_cell_at(self, global_position):
+        """Return the logical occupant and row-major cell index under the cursor."""
+        viewport = self.split_scroll.viewport()
+        if not viewport.rect().contains(viewport.mapFromGlobal(global_position)):
+            return None
+        point = self.split_widget.mapFromGlobal(global_position)
+        for index in range(self.split_columns * self.split_rows):
+            row, column = divmod(index, self.split_columns)
+            if self.split_grid.cellRect(row, column).contains(point):
+                occupant = self._laid_out_panel_ids[index] if index < len(self._laid_out_panel_ids) else None
+                return occupant, index
+        return None
+
+    def _show_split_drag_feedback(self, source_id, target_id, description=None):
         self._split_source_feedback.hide()
         self._split_target_feedback.hide()
+        self._split_feedback_label.hide()
         if source_id in self.split_surfaces:
             self._split_source_feedback.setGeometry(self.split_surfaces[source_id].geometry())
             self._split_source_feedback.show()
@@ -1669,6 +1677,13 @@ class ComparisonViewer(QWidget):
             self._split_target_feedback.setGeometry(self.split_surfaces[target_id].geometry())
             self._split_target_feedback.show()
             self._split_target_feedback.raise_()
+            if description:
+                self._split_feedback_label.setText(description)
+                self._split_feedback_label.setGeometry(
+                    12, 12, max(80, min(260, self._split_target_feedback.width() - 24)),
+                    min(76, max(38, self._split_target_feedback.height() - 24)))
+                self._split_feedback_label.show()
+                self._split_feedback_label.raise_()
 
     def move_split_panel_to_slot(self, source_id, target_id):
         if (source_id not in self.split_panel_order or target_id not in self.split_panel_order
@@ -1815,9 +1830,10 @@ class ComparisonViewer(QWidget):
         return checkbox
 
     def _update_results_button(self):
-        visible = sum(check.isChecked() for check in self.visibility_checks)
-        self.results_menu_button.setText(f"Visible ({visible}/{len(self.visibility_checks)})")
+        self.results_menu_button.setText("Results")
         self.results_menu_button.setToolTip("Show or hide comparison results")
+        self.results_menu_button.setAccessibleName("Results")
+        self.results_menu_button.setAccessibleDescription("Choose which result configurations are displayed")
 
     def _update_metrics_button(self):
         self.metric_menu_button.setText("Error Types")
@@ -1943,6 +1959,11 @@ class ComparisonViewer(QWidget):
         if linked == self._camera_linked:
             return
         self._camera_linked = linked
+        state = "On" if linked else "Off"
+        self.camera_link_switch.setToolTip(f"Synchronize 3D viewing angle: {state}")
+        self.camera_link_switch.setAccessibleDescription(
+            "Linked 3D views follow the selected GT camera pose" if linked
+            else "3D views can be oriented independently")
         if linked:
             source = self._view_for_configuration(self.reference_id or self.configurations[0]["id"])
             self._sync_camera(source, force=True)
@@ -1989,7 +2010,7 @@ class ComparisonViewer(QWidget):
         self._sync_camera(source)
 
     def _set_scale_labels(self, visible):
-        self.labels_switch.setToolTip(f"Scale labels: {'On' if visible else 'Off'}")
+        self.labels_switch.setToolTip(f"Show centimeter scale values on the 3D axes: {'On' if visible else 'Off'}")
         for view in self._workspace_views():
             view.set_labels_visible(visible)
 
@@ -2206,7 +2227,7 @@ class ComparisonViewer(QWidget):
             self.export_json_button.setEnabled(True)
             return
         self._metric_cache = {}
-        self.metric_status.setText("Updating comparison metrics…")
+        self.metric_status.setText("Updating comparison metrics\u2026")
         self.export_csv_button.setEnabled(False)
         self.export_json_button.setEnabled(False)
         job = _MetricJob(generation, self.reference_id, reference, missing)
@@ -2318,8 +2339,9 @@ class ComparisonViewer(QWidget):
 
     def _update_main_workspace(self):
         members = self._main_workspace_members()
-        result_indices = [index for index, config in enumerate(self.configurations)
-                          if f"result:{config['id']}" in members]
+        result_indices = [self._configuration_index(configuration_id)
+                          for configuration_id in self.result_order_ids
+                          if f"result:{configuration_id}" in members]
         self.overlay_view.set_member_configuration_ids(result_indices)
         self.overlay_panel.configuration_indices = result_indices
         self.overlay_panel.refresh(self)
@@ -2329,12 +2351,32 @@ class ComparisonViewer(QWidget):
         self._render_active_frame()
         has_visible_main_panel = (SOURCE_PANEL_ID in members or any(
             self.visibility_checks[index].isChecked() for index in result_indices))
-        self.reattach_all_button.setEnabled(bool(self._detached_windows))
-        self.detach_source_button.setEnabled(SOURCE_PANEL_ID in members)
+        self.reattach_all_action.setEnabled(bool(self._detached_windows))
+        self._refresh_workspace_actions()
         if has_visible_main_panel:
             self.show()
         else:
             self.hide()
+
+    def _refresh_workspace_actions(self):
+        source_owner = self._workspace_model.owner(SOURCE_PANEL_ID)
+        self.detach_source_action.setEnabled(source_owner.host == "main")
+        self.separate_source_action.setEnabled(
+            source_owner.host == "detached" and bool(source_owner.result_panel_ids))
+        visible_main_result = any(
+            f"result:{config['id']}" in self._main_workspace_members()
+            and self.visibility_checks[index].isChecked()
+            for index, config in enumerate(self.configurations))
+        self.detach_all_action.setEnabled(
+            source_owner.host == "main" or visible_main_result)
+        self.reattach_all_action.setEnabled(bool(self._detached_windows))
+
+    def _separate_source_media(self):
+        owner = self._workspace_model.owner(SOURCE_PANEL_ID)
+        if owner.host == "detached" and owner.result_panel_ids:
+            self.extract_source_from_workspace(owner.group_id)
+        elif owner.host == "main":
+            self.detach_source_media()
 
     def _camera_pose_for_new_view(self):
         return self._copy_camera_params(self._camera_source())
@@ -2385,32 +2427,14 @@ class ComparisonViewer(QWidget):
         title_names = [self.configurations[index]["name"] for index in result_indices]
         title = "Source Media" if not title_names else " + ".join(title_names)
         window = _WorkspaceWindow(self, group_id, f"CalibFreeHands - {title}")
-        area = _WorkspaceDropArea(self, group_id)
+        area = _WorkspaceDropArea()
         area.setObjectName("workspace-drop-area")
         layout = QVBoxLayout(area)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(5)
-
-        header = QWidget(area)
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(0, 0, 0, 0)
-        grip = _WorkspaceDragGrip(group_id, title, header)
-        header_layout.addWidget(grip)
-        identity = QLabel(title, header)
-        identity.setStyleSheet("font-weight: 600")
-        header_layout.addWidget(identity, 1)
-        if SOURCE_PANEL_ID in group.members:
-            header_layout.addWidget(QLabel("Shared Viewer controls", header))
-            if result_indices:
-                separate_source = QToolButton(header)
-                separate_source.setText("Separate Source")
-                separate_source.setToolTip("Move Source Media and shared controls into its own window")
-                separate_source.clicked.connect(
-                    lambda _=False, current_group=group_id: self.extract_source_from_workspace(current_group))
-                header_layout.addWidget(separate_source)
-        layout.addWidget(header)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
         source_canvas = None
+        source_presentation = None
         if SOURCE_PANEL_ID in group.members:
             source_canvas = _OverlayCanvas(self.loaded_results[0])
             source_canvas.set_frame(self.slider.value(), self._presented_source_image)
@@ -2418,9 +2442,20 @@ class ComparisonViewer(QWidget):
             source_canvas.show_bones = self.source_overlay.show_bones
             source_canvas.show_left = self.source_overlay.show_left
             source_canvas.show_right = self.source_overlay.show_right
-            self.chrome.setParent(area)
+            source_presentation = QWidget(area)
+            source_layout = QGridLayout(source_presentation)
+            source_layout.setContentsMargins(0, 0, 0, 0)
+            source_layout.setSpacing(0)
+            source_layout.addWidget(source_canvas, 0, 0)
+            self.chrome.setParent(source_presentation)
+            self.chrome.setObjectName("viewer-chrome")
+            self.chrome.setStyleSheet(
+                "QWidget#viewer-chrome { background-color: rgba(20, 23, 28, 218); "
+                "border: 1px solid rgba(255, 255, 255, 45); border-radius: 6px; }"
+            )
             self.chrome.show()
-            layout.addWidget(self.chrome)
+            source_layout.addWidget(self.chrome, 0, 0, Qt.AlignmentFlag.AlignBottom)
+            self.chrome.raise_()
 
         views = []
         panel = None
@@ -2459,31 +2494,32 @@ class ComparisonViewer(QWidget):
             panel.is_detached_group = True
             panel.workspace_group_id = group_id
             result_view.hud = panel
+            panel.setVisible(self.hud_visible)
             panel.refresh(self)
             panel.update_values(self)
             views.append(result_view)
 
         if source_canvas is not None and result_view is not None:
             composition = QSplitter(Qt.Orientation.Horizontal, area)
-            composition.addWidget(source_canvas)
+            composition.addWidget(source_presentation)
             composition.addWidget(result_view)
             composition.setStretchFactor(0, 1)
             composition.setStretchFactor(1, 2)
             composition.setSizes([500, 1000])
             layout.addWidget(composition, 1)
         elif source_canvas is not None:
-            layout.addWidget(source_canvas, 1)
+            layout.addWidget(source_presentation, 1)
         elif result_view is not None:
             layout.addWidget(result_view, 1)
         else:
             layout.addWidget(QLabel("No visible results", area), 1)
 
         window.setCentralWidget(area)
-        workspace = _DetachedWorkspace(group_id, window, source_canvas, views, panel, group.members)
+        workspace = _DetachedWorkspace(group_id, window, source_canvas, source_presentation,
+                                       views, panel, group.members)
         self._detached_windows.append(workspace)
         window.resize(size or QSize(900, 650))
-        if position is not None:
-            window.move(position)
+        self._place_detached_window(window, position)
         window.show()
         return workspace
 
@@ -2496,13 +2532,6 @@ class ComparisonViewer(QWidget):
         workspace.window.deleteLater()
         if workspace in self._detached_windows:
             self._detached_windows.remove(workspace)
-
-    def _set_workspace_drop_feedback(self, group_id, active):
-        self._workspace_drop_group_id = group_id if active else None
-        for workspace in self._detached_windows:
-            if workspace.group_id == group_id:
-                workspace.window.centralWidget().setStyleSheet(
-                    "QWidget#workspace-drop-area { border: 3px solid palette(highlight); }" if active else "")
 
     def _show_workspace_drop_feedback_at(self, global_position, source_group_id):
         target_group_id = None
@@ -2522,8 +2551,276 @@ class ComparisonViewer(QWidget):
 
     def _clear_workspace_drop_feedback(self):
         self._workspace_drop_group_id = None
+        self.views.setStyleSheet("")
+        if hasattr(self, "overlay_panel"):
+            self.overlay_panel.clear_insertion_marker()
+        if hasattr(self, "_split_feedback_label"):
+            self._split_feedback_label.hide()
+        if hasattr(self, "_split_source_feedback"):
+            self._split_source_feedback.hide()
+            self._split_target_feedback.hide()
         for workspace in self._detached_windows:
             workspace.window.centralWidget().setStyleSheet("")
+
+    def _native_workspace_group_for_hwnd(self, hwnd):
+        for workspace in self._detached_windows:
+            if workspace.window.isVisible() and int(workspace.window.winId()) == hwnd:
+                return workspace.group_id
+        if self.isVisible() and int(self.window().winId()) == hwnd:
+            main = self._main_workspace_group()
+            return main.group_id if main is not None else None
+        return None
+
+    def _workspace_group_for_hwnd(self, hwnd):
+        return next((workspace.group_id for workspace in self._detached_windows
+                     if int(workspace.window.winId()) == hwnd), None)
+
+    def _set_native_workspace_drop_target(self, group_id):
+        self._clear_workspace_drop_feedback()
+        if group_id is None:
+            return
+        self._workspace_drop_group_id = group_id
+        for workspace in self._detached_windows:
+            if workspace.group_id == group_id:
+                workspace.window.centralWidget().setStyleSheet(
+                    "QWidget#workspace-drop-area { border: 3px solid palette(highlight); }")
+        main = self._main_workspace_group()
+        if main is not None and main.group_id == group_id:
+            self.views.setStyleSheet("QStackedWidget { border: 3px solid palette(highlight); }")
+
+    def _merge_native_workspace_drop(self, source_group_id, target_group_id):
+        try:
+            source = self._workspace_model.group(source_group_id)
+            target = self._workspace_model.group(target_group_id)
+        except ValueError:
+            return
+        if source.host == "detached" and source_group_id != target_group_id:
+            self.merge_workspace_groups(source_group_id, target_group_id)
+
+    def _preview_native_workspace_drop(self, source_group_id, target_group_id, position):
+        previous = self._native_workspace_drop_plan
+        self._native_workspace_drop_plan = None
+        same_target = previous is not None and previous[:2] == (source_group_id, target_group_id)
+        if not same_target:
+            self._clear_workspace_drop_feedback()
+        if source_group_id is None or target_group_id is None or source_group_id == target_group_id:
+            self._clear_workspace_drop_feedback()
+            return
+        try:
+            source = self._workspace_model.group(source_group_id)
+            target = self._workspace_model.group(target_group_id)
+        except ValueError:
+            self._clear_workspace_drop_feedback()
+            return
+        if source.host != "detached":
+            self._clear_workspace_drop_feedback()
+            return
+        if target.host == "detached":
+            if previous is None or previous[2] != "merge" or not same_target:
+                self._set_native_workspace_drop_target(target_group_id)
+            self._native_workspace_drop_plan = (source_group_id, target_group_id, "merge", None)
+            return
+        self._workspace_drop_group_id = target_group_id
+        if (source.source_panel_id is not None and target.result_panel_ids
+                and self.mode == "overlay"
+                and self.overlay_view.rect().contains(self.overlay_view.mapFromGlobal(position))):
+            self._native_workspace_drop_plan = (source_group_id, target_group_id, "source", None)
+            if previous is None or previous[2] != "source" or not same_target:
+                self._set_native_workspace_drop_target(target_group_id)
+            return
+        if (source.source_panel_id is None and source.result_panel_ids
+                and SOURCE_PANEL_ID in target.members and self.mode == "overlay"):
+            source_surface = self.overlay_surfaces[SOURCE_PANEL_ID]
+            if source_surface.rect().contains(source_surface.mapFromGlobal(position)):
+                visible = [configuration_id for configuration_id in self.result_order_ids
+                           if f"result:{configuration_id}" in target.members
+                           and self.visibility_checks[self._configuration_index(configuration_id)].isChecked()]
+                if previous is None or previous[2] != "overlay" or not same_target:
+                    self._set_native_workspace_drop_target(target_group_id)
+                self.overlay_panel.set_insertion_marker(visible, len(visible))
+                self._native_workspace_drop_plan = (
+                    source_group_id, target_group_id, "overlay", (visible, len(visible)))
+                return
+        if self.mode == "overlay" and not source.source_panel_id:
+            visible = [configuration_id for configuration_id in self.result_order_ids
+                       if f"result:{configuration_id}" in target.members
+                       and self.visibility_checks[self._configuration_index(configuration_id)].isChecked()]
+            slot = self.overlay_panel.insertion_slot_at(position, visible)
+            if slot is None:
+                self._native_workspace_drop_plan = None
+                self._clear_workspace_drop_feedback()
+                return
+            visible, insertion = slot
+            self.overlay_panel.set_insertion_marker(visible, insertion)
+            self._native_workspace_drop_plan = (source_group_id, target_group_id,
+                                                "overlay", (visible, insertion))
+            return
+        if self.mode == "split":
+            cell = self._split_cell_at(position)
+            if cell is None:
+                self._clear_workspace_drop_feedback()
+                return
+            occupant, target_index = cell
+            incoming = [panel_id for panel_id in source.members
+                        if panel_id == SOURCE_PANEL_ID or
+                        (panel_id.startswith("result:") and self.visibility_checks[
+                            self._configuration_index(panel_id.removeprefix("result:"))].isChecked())]
+            source_target = (occupant == SOURCE_PANEL_ID and SOURCE_PANEL_ID not in incoming
+                             and bool(source.result_panel_ids))
+            if not incoming or (occupant == SOURCE_PANEL_ID and not source_target
+                                and SOURCE_PANEL_ID not in incoming):
+                self._clear_workspace_drop_feedback()
+                return
+            visible = self._visible_split_panel_ids()
+            if source_target:
+                target_index = len(visible)
+            proposal = self._split_reattach_order(visible, incoming, target_index)
+            participants = set((*visible, *incoming))
+            positions = [index for index, panel_id in enumerate(self.split_panel_order)
+                         if panel_id in participants]
+            if len(positions) != len(proposal):
+                self._clear_workspace_drop_feedback()
+                return
+            proposed_global_order = self.split_panel_order.copy()
+            for index, panel_id in zip(positions, proposal):
+                proposed_global_order[index] = panel_id
+            displaced = [visible[target_index + offset]
+                         for offset in range(len(incoming))
+                         if target_index + offset < len(visible)
+                         and visible[target_index + offset] not in incoming]
+            label = self._split_drop_description(incoming, target_index, displaced, proposal)
+            if source_target:
+                label = f"Source Media stays in place; {label}"
+                cell_rect = self.split_surfaces[SOURCE_PANEL_ID].geometry()
+            else:
+                cell_rect = self.split_grid.cellRect(target_index // self.split_columns,
+                                                     target_index % self.split_columns)
+            self._split_target_feedback.setGeometry(cell_rect)
+            self._split_target_feedback.show()
+            self._split_target_feedback.raise_()
+            self._split_feedback_label.setText(label)
+            self._split_feedback_label.setGeometry(
+                12, 12, max(80, min(260, cell_rect.width() - 24)),
+                min(76, max(38, cell_rect.height() - 24)))
+            self._split_feedback_label.show()
+            self._split_feedback_label.raise_()
+            self._native_workspace_drop_plan = (source_group_id, target_group_id,
+                                                "split", (proposed_global_order, incoming))
+        if self._native_workspace_drop_plan is None:
+            self._clear_workspace_drop_feedback()
+
+    def _complete_native_workspace_drop(self, source_group_id, target_group_id, position):
+        self._preview_native_workspace_drop(source_group_id, target_group_id, position)
+        plan = self._native_workspace_drop_plan
+        self._native_workspace_drop_plan = None
+        self._clear_workspace_drop_feedback()
+        if plan is None or plan[:2] != (source_group_id, target_group_id):
+            _write_native_trace("drop-decision", source_group=source_group_id,
+                                target_group=target_group_id, accepted=False,
+                                reason="no-current-valid-workspace-target")
+            return
+        kind, payload = plan[2:]
+        _write_native_trace("drop-decision", source_group=source_group_id,
+                            target_group=target_group_id, accepted=True, operation=kind)
+        if kind == "merge":
+            self._merge_native_workspace_drop(source_group_id, target_group_id)
+        else:
+            self._reattach_workspace_group_at(source_group_id, kind, payload)
+
+    def _reattach_workspace_group_at(self, group_id, kind, payload):
+        workspace = next((item for item in self._detached_windows if item.group_id == group_id), None)
+        try:
+            group = self._workspace_model.group(group_id)
+        except ValueError:
+            return
+        if workspace is not None:
+            self._restore_group_cameras_to_main(workspace)
+        if kind == "overlay":
+            visible, insertion = payload
+            incoming = list(group.result_panel_ids)
+            current_order = [item for item in self.result_order_ids if item not in
+                             {panel_id.removeprefix("result:") for panel_id in incoming}]
+            before = [item for item in visible[:insertion] if item in current_order]
+            after = [item for item in visible[insertion:] if item in current_order]
+            target_index = (current_order.index(after[0]) if after else
+                            current_order.index(before[-1]) + 1 if before else len(current_order))
+            current_order[target_index:target_index] = [panel_id.removeprefix("result:")
+                                                        for panel_id in incoming]
+        elif kind == "source":
+            current_order = None
+        else:
+            current_order, _incoming = payload
+        try:
+            self._workspace_model.reattach(group_id)
+        except ValueError:
+            return
+        if workspace is not None:
+            self._dispose_detached_workspace(workspace)
+        if kind == "overlay":
+            self._update_main_workspace()
+            self._set_result_order(current_order, manual=True)
+        elif kind == "split":
+            self.split_panel_order = current_order
+            self.user_ordered_panels = True
+            self._update_main_workspace()
+            self._refresh_ordered_presentations()
+        else:
+            self._update_main_workspace()
+            self._refresh_ordered_presentations()
+
+    @staticmethod
+    def _split_reattach_order(visible, incoming, target_index):
+        slots = list(visible) + [None] * len(incoming)
+        index = max(0, min(int(target_index), len(slots) - 1))
+        displaced = []
+        for offset, panel_id in enumerate(incoming):
+            destination = index + offset
+            if destination >= len(slots):
+                slots.extend([None] * (destination - len(slots) + 1))
+            previous = slots[destination]
+            if previous is not None and previous not in incoming:
+                displaced.append(previous)
+            slots[destination] = panel_id
+        for panel_id in displaced:
+            destination = next((slot for slot, value in enumerate(slots) if value is None), len(slots))
+            if destination == len(slots):
+                slots.append(panel_id)
+            else:
+                slots[destination] = panel_id
+        return [panel_id for panel_id in slots if panel_id is not None]
+
+    def _split_drop_description(self, incoming, target_index, displaced, proposal):
+        def title(panel_id):
+            if panel_id == SOURCE_PANEL_ID:
+                return "Source Media"
+            index = self._configuration_index(panel_id.removeprefix("result:"))
+            return self.configurations[index]["name"]
+        incoming_name = ", ".join(title(panel_id) for panel_id in incoming)
+        description = f"{incoming_name} enters cell {target_index + 1}"
+        for panel_id in displaced:
+            description += f"; {title(panel_id)} moves to cell {proposal.index(panel_id) + 1}"
+        return description
+
+    def _place_detached_window(self, window, position=None):
+        desired = QPoint(position) if position is not None else self.mapToGlobal(QPoint(36, 36))
+        screen = QApplication.screenAt(desired)
+        if screen is None:
+            screen = self.screen() or QApplication.primaryScreen()
+        if screen is None:
+            window.move(desired)
+            return
+        available = screen.availableGeometry()
+        frame = window.frameGeometry()
+        frame_width = max(frame.width(), window.width())
+        title_reach = min(240, frame_width)
+        title_height = max(30, window.style().pixelMetric(QStyle.PixelMetric.PM_TitleBarHeight))
+        min_x = available.left() - frame_width + title_reach
+        max_x = available.right() - title_reach + 1
+        min_y = available.top()
+        max_y = available.bottom() - title_height + 1
+        x = max(min_x, min(desired.x(), max_x))
+        y = max(min_y, min(desired.y(), max_y))
+        window.move(QPoint(x, y))
 
     def detach_source_media(self):
         if SOURCE_PANEL_ID not in self._main_workspace_members():
@@ -2531,15 +2828,16 @@ class ComparisonViewer(QWidget):
         group_id = self._workspace_model.detach_panel(SOURCE_PANEL_ID)
         self._update_main_workspace()
         self._create_detached_workspace(group_id)
-        self.reattach_all_button.setEnabled(True)
+        self.reattach_all_action.setEnabled(True)
 
-    def detach_result(self, configuration_id):
+    def detach_result(self, configuration_id, *, position=None):
         panel_id = f"result:{configuration_id}"
         camera_pose, camera_states = self._camera_snapshot_for_panel(panel_id)
         group_id = self._workspace_model.detach_panel(panel_id)
         self._update_main_workspace()
-        self._create_detached_workspace(group_id, camera_pose=camera_pose, camera_states=camera_states)
-        self.reattach_all_button.setEnabled(True)
+        self._create_detached_workspace(group_id, position=position,
+                                        camera_pose=camera_pose, camera_states=camera_states)
+        self.reattach_all_action.setEnabled(True)
 
     def reorder_workspace_result_at(self, configuration_id, group_id, visible_ids, insertion):
         group = self._workspace_model.group(group_id)
@@ -2596,7 +2894,7 @@ class ComparisonViewer(QWidget):
             return
 
         if source_group.host == "main":
-            self.detach_result(configuration_id)
+            self.detach_result(configuration_id, position=global_position + QPoint(18, 12))
         else:
             old_workspace = next((item for item in self._detached_windows
                                   if item.group_id == source_group_id), None)
@@ -2615,7 +2913,7 @@ class ComparisonViewer(QWidget):
             self._create_detached_workspace(source_group_id, position=position, size=size,
                                             camera_pose=camera_pose, camera_states=camera_states)
             self._create_detached_workspace(new_group_id,
-                                            position=position + QPoint(36, 36) if position else None,
+                                            position=global_position + QPoint(18, 12),
                                             size=size, camera_pose=camera_pose, camera_states=camera_states)
 
     def drop_split_panel(self, panel_id, global_position):
@@ -2637,7 +2935,7 @@ class ComparisonViewer(QWidget):
         self._update_main_workspace()
         self._create_detached_workspace(group_id, position=global_position + QPoint(16, 16),
                                         camera_pose=camera_pose, camera_states=camera_states)
-        self.reattach_all_button.setEnabled(True)
+        self.reattach_all_action.setEnabled(True)
 
     def extract_result_from_workspace(self, configuration_id, group_id):
         panel_id = f"result:{configuration_id}"
@@ -2683,21 +2981,44 @@ class ComparisonViewer(QWidget):
         visible = [config["id"] for index, config in enumerate(self.configurations)
                    if self.visibility_checks[index].isChecked()]
         camera_snapshots = {
-            f"result:{configuration_id}": self._camera_snapshot_for_panel(f"result:{configuration_id}")
-            for configuration_id in visible
+            f"result:{config['id']}": self._camera_snapshot_for_panel(f"result:{config['id']}")
+            for config in self.configurations
         }
-        group_ids = self._workspace_model.detach_visible(visible)
+        placements = {
+            panel_id: (workspace.window.pos(), workspace.window.size())
+            for workspace in self._detached_windows
+            for panel_id in workspace.members
+        }
+        self._workspace_model.detach_visible(visible)
+        for workspace in tuple(self._detached_windows):
+            try:
+                members = self._workspace_model.group(workspace.group_id).members
+            except ValueError:
+                members = ()
+            if members != workspace.members:
+                self._dispose_detached_workspace(workspace)
         self._update_main_workspace()
-        for index, group_id in enumerate(group_ids):
-            offset = QPoint(80 + index * 36, 80 + index * 32)
-            result_panel_ids = self._workspace_model.group(group_id).result_panel_ids
+        new_index = 0
+        for group in self._workspace_model.groups(host="detached"):
+            if any(workspace.group_id == group.group_id and workspace.members == group.members
+                   for workspace in self._detached_windows):
+                continue
+            result_panel_ids = group.result_panel_ids
             if result_panel_ids:
                 camera_pose, camera_states = camera_snapshots[result_panel_ids[0]]
             else:
                 camera_pose, camera_states = None, None
-            self._create_detached_workspace(group_id, position=self.pos() + offset,
+            prior_placement = next((placements[member] for member in group.members
+                                    if member in placements), None)
+            if prior_placement is None:
+                position, size = self.pos() + QPoint(80 + new_index * 36, 80 + new_index * 32), None
+            else:
+                position, size = prior_placement
+                position += QPoint(new_index * 36, new_index * 32)
+            self._create_detached_workspace(group.group_id, position=position, size=size,
                                             camera_pose=camera_pose, camera_states=camera_states)
-        self.reattach_all_button.setEnabled(True)
+            new_index += 1
+        self.reattach_all_action.setEnabled(True)
 
     def reattach_workspace_group(self, group_id, *, closing_window=None):
         workspace = next((item for item in self._detached_windows if item.group_id == group_id), None)
@@ -2755,26 +3076,8 @@ class ComparisonViewer(QWidget):
         if merged.host == "detached":
             self._create_detached_workspace(target_group_id, position=position, size=size,
                                             camera_pose=camera_pose, camera_states=camera_states)
-        self.reattach_all_button.setEnabled(bool(self._detached_windows))
+        self.reattach_all_action.setEnabled(bool(self._detached_windows))
         return target_group_id
-
-    def dragEnterEvent(self, event):
-        if event.mimeData().hasFormat(_WorkspaceDragGrip.MIME_TYPE):
-            event.acceptProposedAction()
-            return
-        super().dragEnterEvent(event)
-
-    def dropEvent(self, event):
-        if event.mimeData().hasFormat(_WorkspaceDragGrip.MIME_TYPE):
-            source_group_id = bytes(event.mimeData().data(_WorkspaceDragGrip.MIME_TYPE)).decode("utf-8")
-            target = self._main_workspace_group()
-            if target is not None:
-                self.merge_workspace_groups(source_group_id, target.group_id)
-            else:
-                self.reattach_workspace_group(source_group_id)
-            event.acceptProposedAction()
-            return
-        super().dropEvent(event)
 
     @staticmethod
     def _sync_detached(views, source):
@@ -3284,11 +3587,17 @@ class ComparisonViewer(QWidget):
             if watched is self.overlay_view or watched in self.split_views:
                 self._refresh_annotations()
         if event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_F11:
-            window = self.window()
-            window.showNormal() if window.isFullScreen() else window.showFullScreen()
-            event.accept(); return True
-        if event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape and self.window().isFullScreen():
-            self.window().showNormal(); event.accept(); return True
+            window = self._viewer_window_for_event(watched)
+            if window is not None:
+                self._toggle_fullscreen(window)
+                event.accept()
+                return True
+        if event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape:
+            window = self._viewer_window_for_event(watched)
+            if window is not None and window.isFullScreen():
+                self._toggle_fullscreen(window)
+                event.accept()
+                return True
         if event.type() == QEvent.Type.MouseButtonPress:
             if isinstance(watched, QWidget):
                 self._arrow_mode = "orbit" if any(watched is view or view.isAncestorOf(watched) for view in self.split_views + [self.overlay_view]) else "frame"
@@ -3404,6 +3713,9 @@ class ComparisonViewer(QWidget):
         for handle in self.findChildren(_ResultDragHandle):
             handle._panel_drag_cancelled()
         application = QApplication.instance()
+        if self._native_move_filter is not None:
+            application.removeNativeEventFilter(self._native_move_filter)
+            self._native_move_filter = None
         application.removeEventFilter(self)
         self.hover_menu_timer.stop(); self.hover_close_timer.stop()
         if isinstance(self._hover_menu_target, QComboBox):
