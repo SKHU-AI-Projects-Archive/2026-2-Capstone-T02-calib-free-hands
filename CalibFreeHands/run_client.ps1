@@ -126,6 +126,8 @@ function Repair-Conflicts {
 }
 if ($Reinstall -or $have -ne $wanted) {
     Say "Installing the packages (a few hundred MB, only the first time) ..."
+    # (an old pip/no wheel package builds some packages from source with a deprecated method, e.g. PyOpenGL: update first)
+    & $python -m pip install --disable-pip-version-check --quiet --upgrade pip setuptools wheel
     & $python -m pip install --disable-pip-version-check --quiet -r $requirements
     if ($LASTEXITCODE -ne 0) { Stop-With "pip could not install the packages. Is there an internet connection? Run again to retry." }
     Say "Installing MediaPipe for the hand guide ..."
