@@ -192,21 +192,35 @@ if ($gl.Ok) {
 $ffmpegBin = Join-Path $tools "ffmpeg\bin"
 if (Test-Path $ffmpegBin) { $env:PATH = "$ffmpegBin;$env:PATH" }
 if (-not ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -and (Get-Command ffprobe -ErrorAction SilentlyContinue))) {
-    Say "ffmpeg was not found: downloading it into .tools\ffmpeg (about 90 MB) ..."
+    Say "ffmpeg was not found: downloading it into .tools\ffmpeg (about 120 MB) ..."
     $zip = Join-Path $env:TEMP "cfh-ffmpeg.zip"
-    $unpacked = Join-Path $tools "ffmpeg-unpack"
     try {
-        Invoke-WebRequest -UseBasicParsing -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
-        if (Test-Path $unpacked) { Remove-Item $unpacked -Recurse -Force }
-        New-Item -ItemType Directory -Force -Path $tools | Out-Null
-        Expand-Archive -Path $zip -DestinationPath $unpacked -Force
-        $bin = Get-ChildItem -Path $unpacked -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-        if (-not $bin) { throw "ffmpeg.exe is not in the download" }
+        $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+        $curl = Get-Command curl.exe -ErrorAction SilentlyContinue   # (Windows 10 1803+; shows a progress bar and speed)
+        if ($curl) {
+            # gives up when the speed stays under 1 KB/s for 30 s, so a blocked network does not hang for ever
+            & $curl.Source -L --fail --progress-bar --connect-timeout 20 --speed-limit 1024 --speed-time 30 -o $zip $url
+            if ($LASTEXITCODE -ne 0) { throw "download failed (curl exit code $LASTEXITCODE): is gyan.dev blocked on this network?" }
+        } else {
+            Say "(no progress is shown with this download method; it can take several minutes)"
+            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+        }
+        Say "Unpacking ffmpeg and ffprobe ..."
+        # Only the two programs are taken out of the archive (Expand-Archive unpacks all ~250 MB and is very slow).
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
         if (Test-Path (Join-Path $tools "ffmpeg")) { Remove-Item (Join-Path $tools "ffmpeg") -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $ffmpegBin | Out-Null
-        Copy-Item (Join-Path $bin.DirectoryName "*.exe") $ffmpegBin
-        Remove-Item $unpacked -Recurse -Force
+        $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -match "/bin/(ffmpeg|ffprobe)\.exe$") {
+                    [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $ffmpegBin $entry.Name), $true)
+                }
+            }
+        } finally { $archive.Dispose() }
+        if (-not ((Test-Path (Join-Path $ffmpegBin "ffmpeg.exe")) -and (Test-Path (Join-Path $ffmpegBin "ffprobe.exe")))) { throw "ffmpeg.exe / ffprobe.exe are not in the download" }
         $env:PATH = "$ffmpegBin;$env:PATH"
+        Say "ffmpeg is ready."
     } catch {
         Warn "ffmpeg could not be downloaded ($($_.Exception.Message)). Install it (winget install Gyan.FFmpeg) and run again. Without it the live picture and the recording do not work."
     } finally {
