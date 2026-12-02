@@ -80,7 +80,19 @@ KO: dict[str, str] = {
     "Place the hand like the guide hand, the whole hand in the picture":
         "안내 손 모양처럼 손 전체가 화면에 들어오게 두세요",
     "Tilt the hand like the guide hand": "안내 손처럼 손을 기울이세요",
-    "Tilt about as much as the guide hand shows, slowly": "안내 손만큼, 천천히 기울이세요",
+    "Bring the hand back to face the camera": "손을 다시 카메라 정면으로 돌려주세요",
+    "Palm straight to the camera, hold still": "손바닥을 카메라에 바로 향하고 가만히",
+    "Connection code printed by the server": "서버가 출력한 접속 코드",
+    "(e.g. {example}, or just the address):": "(예: {example}, 또는 주소만 입력):",
+    "Access token (empty if the server has none):": "접속 토큰(서버에 없으면 비워 둡니다):",
+    "The program cannot start without the server: a hand video cannot be calibrated without it. "
+    "Check that the server is running (run_server.ps1) and that the code is right.":
+        "서버에 연결되지 않으면 프로그램을 시작할 수 없습니다(서버 없이는 손 영상을 보정할 수 없습니다). "
+        "서버가 켜져 있는지(run_server.ps1), 접속 코드가 맞는지 확인하세요.",
+    "Fingertips towards the camera": "손끝을 카메라 쪽으로",
+    "Right edge of the hand towards the camera": "손의 오른쪽 가장자리를 카메라 쪽으로",
+    "Wrist towards the camera": "손목을 카메라 쪽으로",
+    "Left edge of the hand towards the camera": "손의 왼쪽 가장자리를 카메라 쪽으로",
     "Good, keep it there": "좋아요, 그대로 유지하세요",
     "Show your right hand again": "오른손을 다시 보여주세요", "The hand has to stay in the picture": "손이 화면 안에 있어야 합니다",
     "Done": "완료", "The recording is finished": "녹화가 끝났습니다",

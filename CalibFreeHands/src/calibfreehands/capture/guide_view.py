@@ -1,12 +1,12 @@
-"""The guide on the live picture: the guide hand, the countdown, one big instruction, the four steps and the bar.
+"""The guide on the live picture: the guide hand, the countdown and the steps are drawn over the picture by
+``LiveView`` (``set_overlay``), so it works the same for the phone's stream and the PC camera. The instruction (and the
+bar of the estimates) is not drawn over the picture: ``GuideBanner`` is a strip of its own right under the live view,
+so that the words never hide the hand. The instruction is meant to be read from a metre away: large bold text on a dark
+band whose frame is amber while something has to be done and green while the hand is right. A long sentence is wrapped
+(and, when it is still too long, set smaller) and never cut off.
 
-Everything is drawn over the picture by ``LiveView`` (``set_overlay``), so it works the same for the phone's stream
-and the PC camera. The instruction is meant to be read from a metre away: large bold text on a dark band whose frame
-is amber while something has to be done and green while the hand is right. The band grows with its text, so a long
-sentence is wrapped (and, when it is still too long, set smaller) and never cut off.
-
-The guide hand shows the tilt by its movement and by its shading: the side that is nearer to the camera is brighter.
-There is no direction written anywhere.
+The guide hand shows the tilt by its movement and by its shading (the side that is nearer to the camera is brighter);
+the line under the instruction says which part of the hand comes towards the camera.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from calibfreehands.app.i18n import tr
 from calibfreehands.app.theme import current_palette
@@ -50,10 +51,28 @@ class GuideOverlay:
         self.state = g.GuideState()
         self.recording_seconds = 0.0
         self.completed_steps = 0     # how many steps are done (for the ticks)
-        self.visible = True
+        self._visible = True
+        self._listeners: list = []   # called when what is shown changes (the banner strip repaints itself)
         self.mode = "guide"          # "guide": hand, countdown, steps; "prompt": only the instruction band
         self.recording = False
         self.progress: float | None = None   # 0..100: a bar under the instruction (the estimates)
+
+    @property
+    def visible(self) -> bool:
+        return self._visible
+
+    @visible.setter
+    def visible(self, value: bool) -> None:
+        if value != self._visible:
+            self._visible = value
+            self._changed()
+
+    def add_listener(self, callback) -> None:
+        self._listeners.append(callback)
+
+    def _changed(self) -> None:
+        for callback in self._listeners:
+            callback()
 
     def show_prompt(self, message: str, detail: str = "", tone: str = "warn", recording_seconds: float = 0.0,
                     recording: bool = False, progress: float | None = None) -> None:
@@ -66,6 +85,7 @@ class GuideOverlay:
         self.recording_seconds = recording_seconds
         self.recording = recording
         self.progress = progress
+        self._changed()
 
     def set_state(self, state: g.GuideState, recording_seconds: float = 0.0) -> None:
         self.mode = "guide"
@@ -75,10 +95,11 @@ class GuideOverlay:
         self.progress = None
         if state.phase == g.PHASE_STEPS:
             self.completed_steps = state.step
-        elif state.phase == g.PHASE_DONE:
+        elif state.phase in (g.PHASE_FRONT, g.PHASE_DONE):
             self.completed_steps = len(g.STEP_DIRECTIONS)
         else:
             self.completed_steps = 0
+        self._changed()
 
     # ---- painting -----------------------------------------------------------------------------------------------
     def paint(self, painter: QPainter, rect: QRectF) -> None:
@@ -95,9 +116,6 @@ class GuideOverlay:
             self._hand(painter, rect, accent, state)
         tone = palette.rec if state.hand_lost else (palette.ok if state.good else palette.warn)
         self._frame(painter, rect, tone)
-        band_bottom = self._banner(painter, rect, palette, state)
-        if self.progress is not None:
-            self._progress(painter, rect, palette, band_bottom)
         if guide and (state.phase in (g.PHASE_WAIT, g.PHASE_HOLD) or state.rest_left is not None):
             self._countdown(painter, rect, palette, state)
         if guide:
@@ -175,55 +193,74 @@ class GuideOverlay:
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(rect.adjusted(2, 2, -2, -2))
 
-    def _banner(self, painter: QPainter, rect: QRectF, palette, state: g.GuideState) -> float:
-        """The instruction band; its height follows the text. Returns the band's bottom edge."""
+    # ---- the strip under the live picture (``GuideBanner``) ------------------------------------------------------
+    def band_height(self, width: float) -> int:
+        """Height of the instruction band for a strip of this width: always the same for a width, so that the live
+        picture above it does not jump when the text changes between one and two lines."""
+        return int(max(92.0, min(150.0, width * 0.15)))
+
+    def banner_height(self, width: float) -> int:
+        """Height of the whole strip: the band, and the loading bar under it while there is one."""
+        if self.progress is None:
+            return self.band_height(width)
+        return self.band_height(width) + self._bar_height(width) + 8
+
+    @staticmethod
+    def _bar_height(width: float) -> int:
+        return int(max(26.0, min(44.0, width * 0.045)))
+
+    def paint_banner(self, painter: QPainter, rect: QRectF) -> None:
+        """Paint the instruction (and the loading bar) into ``rect``, the strip under the live picture."""
+        if not self.visible:
+            return
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
+        palette = current_palette()
+        band = QRectF(rect.x() + 2, rect.y() + 2, rect.width() - 4, self.band_height(rect.width()) - 4)
+        self._banner(painter, band, palette, self.state)
+        if self.progress is not None:
+            bar = QRectF(band.x(), band.bottom() + 10, band.width(), self._bar_height(rect.width()))
+            self._progress(painter, bar, palette)
+        painter.restore()
+
+    def _banner(self, painter: QPainter, band: QRectF, palette, state: g.GuideState) -> None:
+        """The instruction band: the big line and the smaller one under it, set as large as the band allows."""
         message = tr(state.message)
         detail = tr(state.detail) if state.detail else ""
-        margin = rect.height() * 0.035
-        pad = rect.height() * 0.026
-        inner = rect.width() - 2 * margin - 2 * pad
-        big = QFont("Segoe UI")
+        pad = band.height() * 0.09
+        inner = band.width() - 2 * pad
+        available = band.height() - 2 * pad
+        big, small = QFont("Segoe UI"), QFont("Segoe UI")
         big.setBold(True)
-        size = max(16, int(rect.height() * 0.075))
-        while True:  # at most two lines: a longer sentence is set smaller
+        size = max(14, int(min(band.height() * 0.40, band.width() * 0.05)))
+        while True:  # as large as fits, at most two lines for the big one
             big.setPixelSize(size)
+            small.setPixelSize(max(11, int(size * 0.55)))
             big_h, lines = _text_height(big, message, inner)
-            if lines <= 2 or size <= 14:
+            small_h = _text_height(small, detail, inner)[0] if detail else 0.0
+            gap = size * 0.18 if detail else 0.0
+            if (lines <= 2 and big_h + gap + small_h <= available) or size <= 12:
                 break
             size -= 2
-        small = QFont("Segoe UI")
-        small_size = max(11, int(rect.height() * 0.04))
-        small_h = 0.0
-        if detail:
-            while True:
-                small.setPixelSize(small_size)
-                small_h, small_lines = _text_height(small, detail, inner)
-                if small_lines <= 2 or small_size <= 10:
-                    break
-                small_size -= 1
-        gap = rect.height() * 0.012 if detail else 0.0
-        height = pad * 2 + big_h + gap + small_h
-        band = QRectF(rect.x() + margin, rect.y() + margin, rect.width() - 2 * margin, height)
         border = palette.ok if state.good else (palette.rec if state.hand_lost else palette.warn)
-        painter.setPen(QPen(_rgba(border, 255), max(2.0, rect.height() * 0.008)))
-        painter.setBrush(_rgba("#000000", 200))
-        painter.drawRoundedRect(band, rect.height() * 0.025, rect.height() * 0.025)
+        radius = band.height() * 0.12
+        painter.setPen(QPen(_rgba(border, 255), max(2.0, band.height() * 0.04)))
+        painter.setBrush(_rgba("#0B1117", 245))
+        painter.drawRoundedRect(band, radius, radius)
+        top = band.y() + (band.height() - (big_h + gap + small_h)) / 2  # the text block sits in the middle
         painter.setFont(big)
         painter.setPen(QColor("#FFFFFF"))
-        top = band.y() + pad
         painter.drawText(QRectF(band.x() + pad, top, inner, big_h), WRAP, message)
         if detail:
             painter.setFont(small)
             painter.setPen(QColor("#D7DEE6"))
             painter.drawText(QRectF(band.x() + pad, top + big_h + gap, inner, small_h), WRAP, detail)
-        return band.bottom()
 
-    def _progress(self, painter: QPainter, rect: QRectF, palette, top: float) -> None:
+    def _progress(self, painter: QPainter, bar: QRectF, palette) -> None:
         """A loading bar with the percentage, under the instruction: the work is seen to go on."""
         percent = max(0.0, min(100.0, float(self.progress or 0.0)))
-        margin = rect.height() * 0.035
-        height = rect.height() * 0.085
-        bar = QRectF(rect.x() + margin, top + rect.height() * 0.025, rect.width() - 2 * margin, height)
+        height = bar.height()
         radius = height * 0.5
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(_rgba("#000000", 200))
@@ -331,3 +368,36 @@ class GuideOverlay:
         painter.setPen(QColor("#FFFFFF"))
         blink = "●" if int(self.recording_seconds * 2) % 2 == 0 else "○"
         painter.drawText(badge, int(Qt.AlignmentFlag.AlignCenter), f"{blink} {text}")
+
+
+class GuideBanner(QWidget):
+    """The instruction of the guide in a strip of its own, right under the live picture (not over it).
+
+    It follows a :class:`GuideOverlay`: it shows when the overlay is visible, repaints when the text changes and takes
+    the height the overlay asks for (``banner_height``), which only depends on the width.
+    """
+
+    def __init__(self, overlay: GuideOverlay, parent=None) -> None:
+        super().__init__(parent)
+        self._overlay = overlay
+        self.setSizePolicy(QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed))
+        overlay.add_listener(self._refresh)
+        self._refresh()
+
+    def _refresh(self) -> None:
+        self.setFixedHeight(self._overlay.banner_height(max(self.width(), 480)))
+        self.setVisible(self._overlay.visible)
+        self.update()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        height = self._overlay.banner_height(self.width())
+        if height != self.height():
+            self.setFixedHeight(height)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        painter = QPainter(self)
+        try:
+            self._overlay.paint_banner(painter, QRectF(self.rect()))
+        finally:
+            painter.end()

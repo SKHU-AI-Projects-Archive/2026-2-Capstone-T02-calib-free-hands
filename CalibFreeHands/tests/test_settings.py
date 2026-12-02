@@ -10,6 +10,16 @@ from types import SimpleNamespace
 from PySide6.QtGui import QPalette
 
 
+@pytest.mark.real_language_default
+def test_a_new_installation_starts_in_korean_and_keeps_a_chosen_language(tmp_path):
+    path = tmp_path / "fresh.ini"
+    assert AppSettings(path).get("language") == "ko"
+    chosen = AppSettings(path)
+    chosen.set("language", "en")
+    chosen.sync()
+    assert AppSettings(path).get("language") == "en"   # English chosen once stays English
+
+
 def test_settings_persist(tmp_path):
     settings = AppSettings(tmp_path / "settings.ini")
     settings.set("language", "ko")

@@ -43,7 +43,7 @@ from calibfreehands.handcalib.runner import repo_root
 from . import guide as guide_logic
 from . import handtrack
 from .boardtrack import BoardWorker
-from .guide_view import GuideOverlay
+from .guide_view import GuideBanner, GuideOverlay
 from .history import History
 from .history_view import HistoryView
 from .live import LiveView
@@ -262,6 +262,8 @@ class CapturePage(QWidget):
         s = self._controller.settings if self._controller else {"rtsp_port": 8554, "stream_path": "cam"}
         self.live = LiveView(s["rtsp_port"], s["stream_path"], bool(s.get("live_view", True)))
         left.addWidget(self.live)
+        self.guide_banner = GuideBanner(self._overlay)   # the instruction of the guide: under the picture, not over it
+        left.addWidget(self.guide_banner)
         left.addStretch(1)
         outer.addLayout(left, 9)   # the live view gets what the controls and the list leave
 

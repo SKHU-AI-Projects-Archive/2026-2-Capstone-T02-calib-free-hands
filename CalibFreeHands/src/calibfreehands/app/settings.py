@@ -7,7 +7,8 @@ from PySide6.QtCore import QSettings
 
 class AppSettings:
     # theme: dark is the design of the phone app and the capture page; Light / System stay available.
-    defaults = {"theme": "dark", "language": "en", "output_directory": "", "last_input_directory": "", "last_result_directory": "", "collision_policy": "ask",
+    # language: Korean until the user chooses English (Settings); a language saved earlier stays.
+    defaults = {"theme": "dark", "language": "ko", "output_directory": "", "last_input_directory": "", "last_result_directory": "", "collision_policy": "ask",
                 "preserve_audio": True, "sampling_mode": "all", "sample_count": 8, "aggregation": "median",
                 "default_preset_id": "original", "default_calibration_model_id": "anycalib_original",
                 "default_reconstruction_model_id": "wilor_original", "default_configurations_json": "",

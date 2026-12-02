@@ -8,7 +8,8 @@ bottom -> left.  The guide is not played as a film: it is divided into
               (``HOLD_SECONDS``); the recording starts by itself when that is done, and
   * four steps - one per tilt direction.  The animation tilts the guide hand to the direction of the step and waits;
               when the hand in the live picture tilts the same way (``DirectionStep.accepts``) for a short time the
-              step is done and the next direction is shown.  After the fourth the recording is stopped.
+              step is done and the next direction is shown.  After the fourth the hand has to come back to frontal
+              (the guide hand glides back); when it has stayed there a moment the recording is stopped.
 
 This module has no Qt and no camera: it holds the geometry of the guide hand (``guide_polygons``), what a hand
 observation has to look like (``Observation``, ``matches_start``, ``DirectionStep``) and the state machine that
@@ -30,6 +31,9 @@ GUIDE_TILT_DEGREES = 40.0    # what the guide hand shows: a little more than ask
 STEP_DIRECTIONS = ("top", "right", "bottom", "left")  # the side that comes towards the camera, in this order
 STEP_ANGLES = {"top": -90.0, "right": 0.0, "bottom": 90.0, "left": 180.0}  # image angle (x right, y down)
 STEP_MESSAGE = "Tilt the hand like the guide hand"  # the same for every step: the guide hand shows the direction
+# the line under it while the tilt is not right yet: which part of the hand comes towards the camera (English source text)
+STEP_HINTS = {"top": "Fingertips towards the camera", "right": "Right edge of the hand towards the camera",
+              "bottom": "Wrist towards the camera", "left": "Left edge of the hand towards the camera"}
 
 # ---- how exactly the live hand has to match --------------------------------------------------------------------
 GUIDE_LENGTH = 0.55          # first frame of the guide: wrist to middle fingertip as a part of the picture height
@@ -46,6 +50,11 @@ STEP_MIN_SECONDS = 4.0       # a step lasts at least this long
 REST_SECONDS = 2.0           # the recording starts with the hand still for this long, then the first step begins
 #                              (so a clip is at least REST + 4 x STEP_MIN = 18 s)
 LOST_SECONDS = 1.5           # no hand for this long: the guide says so
+FRONT_RETURN_TILT_MAX = 10.0  # degrees from the hand's own still pose that count as "back to frontal" at the end
+FRONT_HOLD_SECONDS = 1.0     # the hand has to stay frontal this long after the fourth direction, then the recording stops
+FRONT_MIN_SECONDS = 2.0      # the final step lasts at least this long (the guide hand is seen coming back)
+FRONT_MESSAGE = "Bring the hand back to face the camera"  # the last step: no tilt, like the start
+FRONT_HINT = "Palm straight to the camera, hold still"
 
 
 @dataclass(frozen=True)
@@ -86,9 +95,8 @@ def relative_tilt(normal: tuple[float, float, float] | None, reference: tuple[fl
         return 0.0, None
     return math.degrees(math.asin(min(1.0, size))), math.degrees(math.atan2(-lean_y, -lean_x))
 
-ENTRY_SECONDS = 1.0          # the guide hand glides to a step's tilt in this time
-SWING_SECONDS = 2.4          # then it swings back and forth with this period
-SWING_BACK = 0.12            # how much of the tilt is left at the back end of the swing
+ENTRY_SECONDS = 1.0          # the guide hand glides to a step's tilt in this time, then it stays there (no swinging:
+#                              a hand that keeps moving looks like an animation the person has to follow)
 
 
 def _smooth(k: float) -> float:
@@ -286,7 +294,7 @@ def tilt_pose(angle_deg: float, tilt_deg: float) -> tuple[float, float]:
 
 
 # ---- the session -----------------------------------------------------------------------------------------------
-PHASE_WAIT, PHASE_HOLD, PHASE_STEPS, PHASE_DONE = "wait", "hold", "steps", "done"
+PHASE_WAIT, PHASE_HOLD, PHASE_STEPS, PHASE_FRONT, PHASE_DONE = "wait", "hold", "steps", "front", "done"
 
 
 @dataclass
@@ -326,6 +334,7 @@ class GuideSession:
     _recent: list = field(default_factory=list, repr=False)     # (t, centre) of the last STILL_WINDOW seconds
     _last_still: float = field(default=0.0, repr=False)
     _step_started: float = field(default=0.0, repr=False)
+    _front_started: float = field(default=0.0, repr=False)
     _rest_until: float | None = field(default=None, repr=False)   # the still part at the start of the recording
     _good_since: float | None = field(default=None, repr=False)
     _last_seen: float = field(default=0.0, repr=False)
@@ -356,23 +365,15 @@ class GuideSession:
         return way / (obs.t - first_t) <= STILL_SPEED_MAX
 
     def step_pose(self, index: int, now: float) -> tuple[float, float]:
-        """The guide hand while step ``index`` runs: it glides from the previous pose to this step's tilt in 1 s,
-        stays a moment, comes back nearly to frontal and tilts again - over and over, so that the direction is seen
-        in the movement (a hand that only stays tilted is hard to read)."""
+        """The guide hand while step ``index`` runs: it glides from the previous pose to this step's tilt in 1 s and
+        then stays there, still, until the step is done. The pose to take is what is asked, not a movement to copy."""
         target = tilt_pose(STEP_ANGLES[STEP_DIRECTIONS[index]], GUIDE_TILT_DEGREES)
         elapsed = max(0.0, now - self._pose_since)
-        if elapsed < ENTRY_SECONDS:
-            k = _smooth(elapsed / ENTRY_SECONDS)
-            return (self._pose_from[0] + (target[0] - self._pose_from[0]) * k,
-                    self._pose_from[1] + (target[1] - self._pose_from[1]) * k)
-        u = (elapsed - ENTRY_SECONDS) % SWING_SECONDS  # tilted .. back .. tilted, every SWING_SECONDS
-        if u < SWING_SECONDS * 0.3:
-            k = 1.0
-        elif u < SWING_SECONDS * 0.65:
-            k = 1.0 - (1.0 - SWING_BACK) * _smooth((u - SWING_SECONDS * 0.3) / (SWING_SECONDS * 0.35))
-        else:
-            k = SWING_BACK + (1.0 - SWING_BACK) * _smooth((u - SWING_SECONDS * 0.65) / (SWING_SECONDS * 0.35))
-        return target[0] * k, target[1] * k
+        if elapsed >= ENTRY_SECONDS:
+            return target
+        k = _smooth(elapsed / ENTRY_SECONDS)
+        return (self._pose_from[0] + (target[0] - self._pose_from[0]) * k,
+                self._pose_from[1] + (target[1] - self._pose_from[1]) * k)
 
     def begin_steps(self, now: float, normal: tuple[float, float, float] | None) -> None:
         """The recording was started by hand (the button) before the 5 s were over: go on with the steps, taking the
@@ -446,6 +447,10 @@ class GuideSession:
             state.recording = True
             return self._steps_state(state, observation, now)
 
+        if self.phase == PHASE_FRONT:
+            state.recording = True
+            return self._front_state(state, observation, now)
+
         state.phase = PHASE_DONE
         state.finished = state.recording = False
         state.message = "Done"
@@ -487,7 +492,7 @@ class GuideSession:
         state.good, state.step_progress = good, progress
         state.pose = self.step_pose(index, now)
         state.message = STEP_MESSAGE
-        state.detail = ("Tilt about as much as the guide hand shows, slowly" if not good else "Good, keep it there")
+        state.detail = STEP_HINTS[STEP_DIRECTIONS[index]] if not good else "Good, keep it there"
         if state.hand_lost:
             state.message = "Show your right hand again"
             state.detail = "The hand has to stay in the picture"
@@ -499,12 +504,44 @@ class GuideSession:
                 self._pose_from, self._pose_since = current, now
                 self._good_since = None
                 state.step_progress = 1.0
-            else:
-                self.phase = PHASE_DONE
-                state.phase = PHASE_DONE
-                state.finished = state.stop_recording = True
-                state.recording = False
+            else:  # the fourth direction is done: the hand has to come back to frontal before the recording stops
+                self.phase = PHASE_FRONT
+                self._front_started = now
+                self._pose_from, self._pose_since = current, now
+                self._good_since = None
+                state.phase = PHASE_FRONT
                 state.step, state.step_progress = len(STEP_DIRECTIONS), 1.0
-                state.message = "Done"
-                state.detail = "The recording is finished"
+                state.message, state.detail = FRONT_MESSAGE, FRONT_HINT
+        return state
+
+    def _front_state(self, state: GuideState, observation: Observation | None, now: float) -> GuideState:
+        """The last step: the guide hand glides back to frontal, like at the start. The recording stops when the live
+        hand is back in its still pose (``FRONT_RETURN_TILT_MAX``) for ``FRONT_HOLD_SECONDS``."""
+        state.phase = PHASE_FRONT
+        state.recording = True
+        state.step, state.steps_total = len(STEP_DIRECTIONS), len(STEP_DIRECTIONS)
+        k = _smooth((now - self._pose_since) / ENTRY_SECONDS)
+        state.pose = (self._pose_from[0] * (1 - k), self._pose_from[1] * (1 - k))
+        tilt, _ = relative_tilt(observation.normal if observation else None, self.reference)
+        good = observation is not None and tilt <= FRONT_RETURN_TILT_MAX
+        if good:
+            if self._good_since is None:
+                self._good_since = now
+            kept = now - self._good_since
+        else:
+            self._good_since = None
+            kept = 0.0
+        state.good, state.step_progress = good, 1.0
+        state.message = FRONT_MESSAGE
+        state.detail = "Good, keep it there" if good else FRONT_HINT
+        if state.hand_lost:
+            state.message, state.detail = "Show your right hand again", "The hand has to stay in the picture"
+        if good and kept >= FRONT_HOLD_SECONDS and now - self._front_started >= FRONT_MIN_SECONDS:
+            self.phase = PHASE_DONE
+            state.phase = PHASE_DONE
+            state.finished = state.stop_recording = True
+            state.recording = False
+            state.step_progress = 1.0
+            state.message = "Done"
+            state.detail = "The recording is finished"
         return state

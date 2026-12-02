@@ -209,7 +209,7 @@ def started(session, now=0.0):
             return t
 
 
-def test_the_steps_follow_the_four_directions_and_the_last_one_stops_the_recording():
+def test_the_steps_follow_the_four_directions_then_the_hand_comes_back_and_the_recording_stops():
     session = g.GuideSession(hold_seconds=1.0, step_min_seconds=1.0, step_hold_seconds=0.5, rest_seconds=0.0)
     t = started(session)
     seen, stops = [], []
@@ -221,12 +221,41 @@ def test_the_steps_follow_the_four_directions_and_the_last_one_stops_the_recordi
             if state.stop_recording:
                 stops.append(index)
             t += 0.1
-            if state.step != index or state.phase == g.PHASE_DONE:
+            if state.step != index or state.phase != g.PHASE_STEPS:
                 break
     assert [s for s, p in seen if p == g.PHASE_STEPS][0] == 0
     assert {s for s, _ in seen} >= {0, 1, 2, 3}
-    assert stops == [3]                                      # only after the fourth direction
-    assert session.update(obs(t), t).phase == g.PHASE_DONE
+    assert stops == []                                       # the fourth direction alone does not stop it
+    assert session.phase == g.PHASE_FRONT
+    # still tilted (the fourth direction kept): not back yet, however long
+    for _ in range(40):
+        state = session.update(obs(t, 30, g.STEP_ANGLES["left"]), t)
+        t += 0.1
+        assert state.phase == g.PHASE_FRONT and not state.stop_recording and not state.good
+    # the hand comes back to its still pose: the recording stops after FRONT_HOLD_SECONDS
+    stopped_after = None
+    for i in range(60):
+        state = session.update(obs(t), t)
+        t += 0.1
+        if state.stop_recording:
+            stopped_after = (i + 1) * 0.1
+            break
+    assert stopped_after is not None and stopped_after >= g.FRONT_HOLD_SECONDS
+    assert state.finished and session.update(obs(t), t).phase == g.PHASE_DONE
+
+
+def test_the_guide_hand_glides_back_to_frontal_in_the_last_step():
+    session = g.GuideSession(hold_seconds=1.0, step_min_seconds=1.0, step_hold_seconds=0.5, rest_seconds=0.0)
+    t = started(session)
+    for direction in g.STEP_DIRECTIONS:
+        while session.phase == g.PHASE_STEPS and session.step == g.STEP_DIRECTIONS.index(direction):
+            session.update(obs(t, 30, g.STEP_ANGLES[direction]), t)
+            t += 0.1
+    assert session.phase == g.PHASE_FRONT
+    first = session.update(obs(t, 30, g.STEP_ANGLES["left"]), t)
+    later = session.update(obs(t + g.ENTRY_SECONDS + 0.1, 30, g.STEP_ANGLES["left"]), t + g.ENTRY_SECONDS + 0.1)
+    assert first.message == g.FRONT_MESSAGE and first.pose != (0.0, 0.0)
+    assert later.pose == (0.0, 0.0)
 
 
 def test_the_wrong_direction_does_not_advance_a_step():
@@ -262,7 +291,7 @@ def test_losing_the_hand_in_a_step_is_said():
     assert state.hand_lost and state.message == "Show your right hand again"
 
 
-def test_the_guide_hand_glides_to_each_direction_and_swings_back_and_forth():
+def test_the_guide_hand_glides_to_each_direction_and_then_stays_still():
     session = g.GuideSession(hold_seconds=1.0, step_min_seconds=1.0, step_hold_seconds=0.3, rest_seconds=0.0)
     t = started(session)
     target = g.tilt_pose(g.STEP_ANGLES["top"], g.GUIDE_TILT_DEGREES)
@@ -270,14 +299,12 @@ def test_the_guide_hand_glides_to_each_direction_and_swings_back_and_forth():
     arrived = session.update(obs(t + 1.0), t + 1.0).pose
     assert first == pytest.approx((0, 0), abs=4)                           # starts frontal
     assert arrived == pytest.approx(target, abs=0.01)                      # waits at the tilt
-    leans = [math.hypot(*session.step_pose(0, t - 0.1 + 1.0 + k * 0.05)) for k in range(0, 80)]
-    assert max(leans) == pytest.approx(g.GUIDE_TILT_DEGREES, abs=0.01)
-    assert min(leans) < g.GUIDE_TILT_DEGREES * (g.SWING_BACK + 0.05)       # goes back ...
-    assert session.step_pose(0, t + 1.5) == pytest.approx(session.step_pose(0, t + 1.5 + g.SWING_SECONDS))  # ... again
-    # always towards the same side: the direction does not change while it swings
-    for k in range(0, 80):
-        pose = session.step_pose(0, t + 1.0 + k * 0.05)
-        lean = g.pose_lean(pose)
+    # once there it does not move any more, however long the step lasts (no swinging back and forth)
+    for k in range(0, 200):
+        assert session.step_pose(0, t - 0.1 + 1.0 + k * 0.1) == pytest.approx(target, abs=1e-9)
+    # on the way it only moves towards the same side: the direction does not change while it glides
+    for k in range(0, 20):
+        lean = g.pose_lean(session.step_pose(0, t - 0.1 + k * 0.05))
         assert lean is None or g.angle_difference(lean[0], g.STEP_ANGLES["top"]) < 1e-6
 
 

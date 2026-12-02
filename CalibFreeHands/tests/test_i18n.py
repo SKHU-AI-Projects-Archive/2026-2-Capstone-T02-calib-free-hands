@@ -78,7 +78,7 @@ def test_the_guide_texts_are_korean_and_every_guide_text_has_a_translation():
                "Work video", "No recordings yet. The videos you shoot are listed here.", "Move the hand closer to the camera", "Move the hand further from the camera",
                "Move the hand to the middle of the picture", "Turn the palm straight to the camera",
                "Hold still", "The recording starts by itself", "Hold the hand still", f"Keep it as it is for {int(g.HOLD_SECONDS)} seconds",
-               "Good, keep it there", "Tilt about as much as the guide hand shows, slowly", "Done",
+               "Good, keep it there", *g.STEP_HINTS.values(), g.FRONT_MESSAGE, g.FRONT_HINT, "Done",
                "Show your right hand again", "The hand has to stay in the picture",
                "Place the hand like the guide hand, the whole hand in the picture",
                "The recording is finished"]

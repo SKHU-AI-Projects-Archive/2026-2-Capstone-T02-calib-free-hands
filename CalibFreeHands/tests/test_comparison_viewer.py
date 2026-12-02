@@ -1891,6 +1891,25 @@ def test_checkerboard_historical_viewer_name_normalizes_without_changing_saved_m
     assert display_name("checkerboard_reference", "Configuration 2", 1500.0) == "Manual Focal 1500\u00a0px"
 
 
+def test_the_focals_of_anycalib_and_geocalib_are_shown_under_their_own_names():
+    import calibfreehands.visualization.comparison as comparison
+    show = comparison._manual_focal_display_name
+    assert show("checkerboard_reference", "AnyCalib", 902.1) == "AnyCalib Focal 902.1 px"
+    assert show("checkerboard_reference", "GeoCalib", 880.0) == "GeoCalib Focal 880 px"
+    assert show("checkerboard_reference", "AnyCalib", None) == "AnyCalib Focal"
+    assert show("checkerboard_reference", "AnyCalib Focal 902.1 px", 902.1) == "AnyCalib Focal 902.1 px"  # twice
+    # the hand and the checkerboard too, also under the names of the Korean program
+    assert show("checkerboard_reference", "Hand calibration", 880.58) == "Hand Focal 880.58 px"
+    assert show("checkerboard_reference", "손으로 보정", 880.58) == "Hand Focal 880.58 px"
+    assert show("checkerboard_reference", "Checkerboard", 871.3) == "Checkerboard Focal 871.3 px"
+    assert show("checkerboard_reference", "체커보드", 871.3) == "Checkerboard Focal 871.3 px"
+    assert show("checkerboard_reference", "Hand Focal 880.58 px", 880.58) == "Hand Focal 880.58 px"  # twice
+    # what is not one of these stays as it was: a plain manual focal, the old checkerboard label, a real model
+    assert show("checkerboard_reference", "Configuration 2", 1500.0) == "Manual Focal 1500 px"
+    assert show("checkerboard_reference", "Checkerboard Reference 1500 px", 1500.0) == "Manual Focal 1500 px"
+    assert show("anycalib_original", "AnyCalib (original)", 900.0) == "AnyCalib (original)"
+
+
 def test_hud_requested_size_recovers_after_constrained_viewport_and_popup(tmp_path, qapp):
     from PySide6.QtWidgets import QLabel, QWidget
     from calibfreehands.visualization.comparison_presentation import _ViewportPanel

@@ -336,11 +336,27 @@ def _bone_color(color):
     return tuple(channel * 0.8 for channel in color)
 
 
+# names under which the capture page hands over a focal length -> what the viewer calls it
+_FOCAL_SOURCES = {"hand calibration": "Hand", "손으로 보정": "Hand", "checkerboard": "Checkerboard", "체커보드": "Checkerboard"}
+
+
 def _manual_focal_display_name(model_id: str, saved_name: str, focal_px: float | None) -> str:
     """Normalize the legacy calibration label for display without mutating saved metadata."""
     if model_id != "checkerboard_reference":
         return saved_name
     name = saved_name.strip()
+    # The focal lengths that the capture page hands over (hand, checkerboard, AnyCalib, GeoCalib) are processed as
+    # manual focals too, but they are shown under the name of what found them: "AnyCalib Focal 902.1 px", not
+    # "Manual Focal 902.1 px". (The page names them in the language of the program, hence the Korean names.)
+    source = _FOCAL_SOURCES.get(name.casefold())
+    if source is None:
+        source = next((model for model in ("AnyCalib", "GeoCalib") if name.casefold().startswith(model.casefold())), None)
+    if source is None and re.match(r"(hand|checkerboard) focal\b", name, flags=re.IGNORECASE):
+        return name   # already in this form
+    if source is not None:
+        if "focal" in name.casefold():
+            return name   # already in this form
+        return f"{source} Focal" if focal_px is None else f"{source} Focal {focal_px:g} px"
     known_label = name.startswith("Checkerboard Reference") or name.startswith("Manual Focal")
     if known_label and "px" in name.casefold():
         name = name.replace("Checkerboard Reference", "Manual Focal", 1)

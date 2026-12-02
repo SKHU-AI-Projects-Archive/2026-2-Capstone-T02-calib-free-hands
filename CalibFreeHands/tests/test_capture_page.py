@@ -557,7 +557,10 @@ def feed(page_, seconds, **kwargs):
         time.sleep(0.02)
 
 
-def test_the_guide_starts_the_recording_by_itself_after_the_hold_and_stops_after_the_four_steps(tmp_path, qapp):
+def test_the_guide_starts_the_recording_by_itself_after_the_hold_and_stops_when_the_hand_is_back(tmp_path, qapp,
+                                                                                              monkeypatch):
+    monkeypatch.setattr(g, "FRONT_MIN_SECONDS", 0.2)
+    monkeypatch.setattr(g, "FRONT_HOLD_SECONDS", 0.1)
     widget = make_page(tmp_path)
     try:
         widget._guide.hold_seconds = 0.4
@@ -577,6 +580,9 @@ def test_the_guide_starts_the_recording_by_itself_after_the_hold_and_stops_after
         for direction in g.STEP_DIRECTIONS:
             assert widget._overlay.state.step == g.STEP_DIRECTIONS.index(direction) or widget._phase != "recording"
             feed(widget, 0.5, tilt=30, direction=g.STEP_ANGLES[direction])
+        assert widget._guide.phase == g.PHASE_FRONT and widget._phase == "recording"   # the fourth is done: not yet
+        assert widget._controller.calls[-1][:2] == ("start", "calibration")
+        feed(widget, 0.6)                                                           # the hand is back, palm to the camera
         assert widget._controller.calls[-1][:2] == ("stop", "calibration")      # ... and stopped by itself
         assert widget._phase == "stopping" and widget._guide.phase == g.PHASE_DONE
     finally:
