@@ -32,6 +32,7 @@ import hashlib
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -129,6 +130,115 @@ def set_rotation(src, dst, rotation):
     return file_sha256(dst), packet_hash(dst)[0]
 
 
+def video_only(src, dst, rotation=None):
+    """Re-mux without re-encoding, keeping only the first video stream (audio and data tracks dropped).
+    The display rotation is kept, or set to `rotation` when given. Video packets are verified identical."""
+    if dst.exists():
+        raise FileExistsError(dst)
+    cmd = ["ffmpeg", "-v", "error", "-n", "-i", str(src), "-map", "0:v:0", "-c", "copy", "-map_metadata", "0"]
+    if rotation is not None:
+        cmd += ["-metadata:s:v:0", f"rotate={int(rotation)}"]
+    subprocess.run(cmd + [str(dst)], check=True)
+    if packet_hash(src) != packet_hash(dst):
+        dst.unlink()
+        raise RuntimeError(f"{dst.name}: video packets differ after re-mux")
+    return file_sha256(dst), packet_hash(dst)[0]
+
+
+def _video_trak_boxes(data):
+    """Offsets of mvhd, and of tkhd/elst/mdhd in the video trak, from a box walk (MP4/MOV)."""
+    found, trak = {}, {}
+
+    def walk(a, b, in_trak):
+        while a + 8 <= b:
+            size, typ = struct.unpack(">I4s", data[a:a + 8])
+            hdr = 8
+            if size == 1:
+                size, hdr = struct.unpack(">Q", data[a + 8:a + 16])[0], 16
+            if size == 0:
+                size = b - a
+            typ = typ.decode("latin1")
+            if typ == "trak":
+                found["n_trak"] = found.get("n_trak", 0) + 1
+                trak.clear()
+                walk(a + hdr, a + size, True)
+                if trak.get("handler") == b"vide" and "elst" not in found:
+                    found.update({k: v for k, v in trak.items() if k != "handler"})
+            elif typ in ("moov", "mdia", "edts"):
+                walk(a + hdr, a + size, in_trak)
+            elif typ == "mvhd":
+                found["mvhd"] = a + hdr
+            elif in_trak and typ in ("tkhd", "elst", "mdhd"):
+                trak[typ] = a + hdr
+            elif in_trak and typ == "hdlr":
+                trak["handler"] = data[a + hdr + 8:a + hdr + 12]
+            a += size
+
+    walk(0, len(data), False)
+    return found
+
+
+def _read_edit(data, box):
+    """Timescales and the elst entries [segment_duration, media_time] (version 0) of the video trak.
+    media_time -1 is an empty edit: a delay before the first frame, no frame hidden."""
+    mvhd, mdhd, elst = box["mvhd"], box["mdhd"], box["elst"]
+    if data[mvhd] != 0 or data[mdhd] != 0 or data[elst] != 0:
+        raise RuntimeError("only version-0 mvhd/mdhd/elst are handled")
+    n = struct.unpack(">I", data[elst + 4:elst + 8])[0]
+    return {"movie_timescale": struct.unpack(">I", data[mvhd + 12:mvhd + 16])[0],
+            "media_timescale": struct.unpack(">I", data[mdhd + 12:mdhd + 16])[0],
+            "entries": [list(struct.unpack(">Ii", data[elst + 8 + 12 * k:elst + 16 + 12 * k])) for k in range(n)]}
+
+
+def restore_edit_list(src, dst):
+    """Write the original's video edit list into the re-muxed copy, in place.
+    ffmpeg 4 stream copy rewrites it so that every packet is shown; Galaxy originals end the media edit a few
+    frames before the last packet. Both files hold the same packets and timestamps (packet hash checked), so
+    copying the entries (and the original's movie timescale) shows the same frames. Only done when
+    the copy's list has the same layout (same number of entries, empty edits at the same places), so no box
+    changes size. The copy's tkhd and mvhd durations are set to the new total length."""
+    s, d = src.read_bytes(), bytearray(dst.read_bytes())
+    es, bd = _read_edit(s, _video_trak_boxes(s)), _video_trak_boxes(d)
+    ed = _read_edit(d, bd)
+    if es["media_timescale"] != ed["media_timescale"]:
+        raise RuntimeError("media timescales differ")
+    if [mt == -1 for _, mt in es["entries"]] != [mt == -1 for _, mt in ed["entries"]]:
+        raise RuntimeError(f"edit list layouts differ: original {es['entries']}, copy {ed['entries']}")
+    # the movie timescale is set to the original's so the entries are copied exactly (rescaling to the copy's
+    # 1 ms unit can move the end of the edit past a frame); the copy has one trak, and every movie-timescale
+    # field in it (mvhd and tkhd durations, elst lengths) is written below
+    if bd.get("n_trak") != 1:
+        raise RuntimeError("the copy does not have exactly one trak")
+    struct.pack_into(">I", d, bd["mvhd"] + 12, es["movie_timescale"])
+    new = [[seg, mt] for seg, mt in es["entries"]]
+    for k, (seg, mt) in enumerate(new):
+        struct.pack_into(">Ii", d, bd["elst"] + 8 + 12 * k, seg, mt)
+    if d[bd["tkhd"]] != 0:
+        raise RuntimeError("only version-0 tkhd is handled")
+    total = sum(seg for seg, _ in new)
+    struct.pack_into(">I", d, bd["tkhd"] + 20, total)
+    struct.pack_into(">I", d, bd["mvhd"] + 16, total)
+    dst.write_bytes(bytes(d))
+    return {"original": es, "copy_before": ed,
+            "copy_after": {**ed, "movie_timescale": es["movie_timescale"], "entries": new}}
+
+
+def frame_md5s(path):
+    """md5 of every decoded frame as stored (no display rotation), in display order (edit list applied)."""
+    out = subprocess.run(["ffmpeg", "-v", "error", "-noautorotate", "-i", str(path), "-map", "0:v:0", "-f", "framemd5", "-"],
+                         capture_output=True, text=True, check=True).stdout
+    return [ln.split(",")[-1].strip() for ln in out.splitlines() if ln and not ln.startswith("#")]
+
+
+def decoded_frames(path):
+    """Frames a decoder shows (edit list applied). ffmpeg 4 stream copy does not keep a camera edit list that
+    ends before the last packet (e.g. Galaxy), so a re-muxed copy can show a few more frames at the end."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
+                          "stream=nb_read_frames", "-of", "csv=p=0", str(path)], capture_output=True, text=True,
+                         check=True).stdout
+    return int(out.strip().rstrip(","))
+
+
 def zoom_value(text):
     """digital_zoom: "none" (no digital zoom) or a factor > 1."""
     if text.strip().lower() == "none":
@@ -161,6 +271,9 @@ def main():
     ap.add_argument("--display-rotation", type=int, default=None,
                     help="re-mux every file with this display rotation (e.g. 0 when a landscape shot was "
                          "tagged portrait); pixels are not re-encoded, the change is recorded in sources")
+    ap.add_argument("--strip-audio", action="store_true",
+                    help="keep only the video stream (audio and data tracks removed); pixels are not re-encoded, "
+                         "the change is recorded in sources")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, copy nothing")
     args = ap.parse_args()
 
@@ -274,7 +387,30 @@ def main():
     else:
         session.mkdir(parents=True)
         for stem in roles:
-            if args.display_rotation is None:
+            if args.strip_audio:
+                src_rot = probe(infos[stem]["path"])
+                digest, vph = video_only(infos[stem]["path"], session / files[stem], args.display_rotation)
+                meta["sources"][files[stem]].update({
+                    "original_sha256": file_sha256(infos[stem]["path"]), "sha256": digest,
+                    "audio_removed": True, "video_packets_sha256": vph,
+                    "note": "re-muxed without re-encoding, video stream only; video packets identical to the original"})
+                n_src, n_dst = decoded_frames(infos[stem]["path"]), decoded_frames(session / files[stem])
+                if n_src != n_dst:
+                    edit = restore_edit_list(infos[stem]["path"], session / files[stem])
+                    if frame_md5s(infos[stem]["path"]) != frame_md5s(session / files[stem]):
+                        raise RuntimeError(f"{files[stem]}: decoded frames differ from the original after "
+                                           "restoring the edit list")
+                    digest = file_sha256(session / files[stem])
+                    meta["sources"][files[stem]].update({
+                        "sha256": digest,
+                        "edit_list_restored": {
+                            **edit, "frames_shown_before_restore": n_dst, "frames_shown": n_src,
+                            "note": "stream copy dropped the original's edit list (it hides the last frames); "
+                                    "restored, decoded frames verified identical to the original"}})
+                if args.display_rotation is not None:
+                    meta["sources"][files[stem]]["display_rotation_changed"] = {
+                        "to": args.display_rotation, "displayed_size_before": [src_rot["width"], src_rot["height"]]}
+            elif args.display_rotation is None:
                 digest = copy_video(infos[stem]["path"], session / files[stem])
                 meta["sources"][files[stem]]["sha256"] = digest
             else:
