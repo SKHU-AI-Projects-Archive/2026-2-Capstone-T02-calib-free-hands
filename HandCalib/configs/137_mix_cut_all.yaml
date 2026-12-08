@@ -1,0 +1,88 @@
+# 137: 136(mix 구간 분할)을 40개 세션 mix 영상 80개 전체로 재실행 (2026-12-07).
+# cut_s = circle 동작 시작 시점(초). 136에 있던 24개는 136 값 그대로, 나머지는 null(영상 보고 채움).
+# duration_s는 참고용(ffprobe 길이). 세션 목록 = 40개 결과 세션(export_paper_data.yaml의 sessions와 동일).
+experiment: 137_mix_cut_all
+data_root: /public/data/handcalib_data
+out_root: runs/mix_cut
+thermal: {pause_c: 70, resume_c: 65, poll_s: 30}
+cuts:
+  s01_20261116_galaxys25plus_06x_1080p/hand_mix_01: {cut_s: 17.5, duration_s: 27.56}  # 136
+  s01_20261116_galaxys25plus_06x_1080p/hand_mix_02: {cut_s: 17.5, duration_s: 26.74}  # 136
+  s01_20261116_galaxys25plus_1x_1080p_zoom2/hand_mix_01: {cut_s: 16.0, duration_s: 23.40}  # 136
+  s01_20261116_galaxys25plus_1x_1080p_zoom2/hand_mix_02: {cut_s: 18.5, duration_s: 27.61}  # 136
+  s01_20261116_iphoneduo_1x_1080p/hand_mix_01: {cut_s: 20.0, duration_s: 30.54}  # 136
+  s01_20261116_iphoneduo_1x_1080p/hand_mix_02: {cut_s: 18.0, duration_s: 29.30}  # 136
+  s01_20261116_iphoneduo_1x_1080p_zoom2/hand_mix_01: {cut_s: 16.5, duration_s: 26.00}  # 136
+  s01_20261116_iphoneduo_1x_1080p_zoom2/hand_mix_02: {cut_s: 18.0, duration_s: 27.30}  # 136
+  s01_20261117_iphoneduo_05x_1080p/hand_mix_01: {cut_s: 18.0, duration_s: 29.35}  # 136
+  s01_20261117_iphoneduo_05x_1080p/hand_mix_02: {cut_s: 17.0, duration_s: 26.82}  # 136
+  s01_20261117_webcam_1x_1080p/hand_mix_01: {cut_s: 17.0, duration_s: 25.54}  # 136
+  s01_20261117_webcam_1x_1080p/hand_mix_02: {cut_s: 17.0, duration_s: 25.38}  # 136
+  s01_20261118_galaxynote20_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 23.97}  # 채울 것
+  s01_20261118_galaxynote20_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 23.99}  # 채울 것
+  s01_20261123_galaxys25plus_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 26.64}  # 채울 것
+  s01_20261123_galaxys25plus_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 25.35}  # 채울 것
+  s01_20261126_galaxynote20_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 26.15}  # 채울 것
+  s01_20261126_galaxynote20_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 27.55}  # 채울 것
+  s01_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 29.58}  # 채울 것
+  s01_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 27.20}  # 채울 것
+  s02_20261116_galaxys25plus_06x_1080p/hand_mix_01: {cut_s: 20.0, duration_s: 32.20}  # 136
+  s02_20261116_galaxys25plus_06x_1080p/hand_mix_02: {cut_s: 17.5, duration_s: 24.80}  # 136
+  s02_20261116_galaxys25plus_1x_1080p_zoom2/hand_mix_01: {cut_s: 17.5, duration_s: 27.99}  # 136
+  s02_20261116_galaxys25plus_1x_1080p_zoom2/hand_mix_02: {cut_s: 19.5, duration_s: 29.93}  # 136
+  s02_20261116_iphoneduo_1x_1080p/hand_mix_01: {cut_s: 18.0, duration_s: 27.84}  # 136
+  s02_20261116_iphoneduo_1x_1080p/hand_mix_02: {cut_s: 16.5, duration_s: 26.97}  # 136
+  s02_20261116_iphoneduo_1x_1080p_zoom2/hand_mix_01: {cut_s: 24.4169, duration_s: 30.43}  # 136
+  s02_20261116_iphoneduo_1x_1080p_zoom2/hand_mix_02: {cut_s: 17.5, duration_s: 28.13}  # 136
+  s02_20261117_iphoneduo_05x_1080p/hand_mix_01: {cut_s: 23.0, duration_s: 33.35}  # 136
+  s02_20261117_iphoneduo_05x_1080p/hand_mix_02: {cut_s: 26.8325, duration_s: 35.19}  # 136
+  s02_20261117_webcam_1x_1080p/hand_mix_01: {cut_s: 21.4942, duration_s: 34.90}  # 136
+  s02_20261117_webcam_1x_1080p/hand_mix_02: {cut_s: 23.5, duration_s: 34.69}  # 136
+  s02_20261120_galaxynote20_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 34.27}  # 채울 것
+  s02_20261120_galaxynote20_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 34.84}  # 채울 것
+  s02_20261123_galaxys25plus_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 30.45}  # 채울 것
+  s02_20261123_galaxys25plus_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 31.43}  # 채울 것
+  s02_20261126_galaxynote20_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 28.69}  # 채울 것
+  s02_20261126_galaxynote20_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 33.76}  # 채울 것
+  s02_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 28.27}  # 채울 것
+  s02_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 27.23}  # 채울 것
+  s03_20261126_galaxynote20_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 22.42}  # 채울 것
+  s03_20261126_galaxynote20_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 22.08}  # 채울 것
+  s03_20261126_galaxynote20_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 21.09}  # 채울 것
+  s03_20261126_galaxynote20_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 22.39}  # 채울 것
+  s03_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 21.22}  # 채울 것
+  s03_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 21.70}  # 채울 것
+  s03_20261126_galaxys25plus_06x_1080p/hand_mix_01: {cut_s: null, duration_s: 23.34}  # 채울 것
+  s03_20261126_galaxys25plus_06x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.97}  # 채울 것
+  s03_20261126_galaxys25plus_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 22.03}  # 채울 것
+  s03_20261126_galaxys25plus_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 22.73}  # 채울 것
+  s03_20261126_galaxys25plus_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 20.80}  # 채울 것
+  s03_20261126_galaxys25plus_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 22.01}  # 채울 것
+  s03_20261126_iphoneduo_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 21.48}  # 채울 것
+  s03_20261126_iphoneduo_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.18}  # 채울 것
+  s03_20261126_webcam_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 20.67}  # 채울 것
+  s03_20261126_webcam_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.12}  # 채울 것
+  s04_20261126_galaxynote20_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 20.38}  # 채울 것
+  s04_20261126_galaxynote20_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.40}  # 채울 것
+  s04_20261126_galaxynote20_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 21.71}  # 채울 것
+  s04_20261126_galaxynote20_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.59}  # 채울 것
+  s04_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 21.40}  # 채울 것
+  s04_20261126_galaxynote20_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 21.49}  # 채울 것
+  s04_20261126_galaxys25plus_06x_1080p/hand_mix_01: {cut_s: null, duration_s: 20.84}  # 채울 것
+  s04_20261126_galaxys25plus_06x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.80}  # 채울 것
+  s04_20261126_galaxys25plus_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 22.37}  # 채울 것
+  s04_20261126_galaxys25plus_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 22.53}  # 채울 것
+  s04_20261126_galaxys25plus_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 22.14}  # 채울 것
+  s04_20261126_galaxys25plus_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 21.61}  # 채울 것
+  s04_20261126_iphoneduo_05x_1080p/hand_mix_01: {cut_s: null, duration_s: 22.58}  # 채울 것
+  s04_20261126_iphoneduo_05x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.11}  # 채울 것
+  s04_20261126_iphoneduo_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 20.24}  # 채울 것
+  s04_20261126_iphoneduo_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.04}  # 채울 것
+  s04_20261126_iphoneduo_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 26.40}  # 채울 것
+  s04_20261126_iphoneduo_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 20.77}  # 채울 것
+  s04_20261126_webcam_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 21.49}  # 채울 것
+  s04_20261126_webcam_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.46}  # 채울 것
+  s03_20261203_iphoneduo_1x_1080p/hand_mix_01: {cut_s: null, duration_s: 21.34}  # 채울 것
+  s03_20261203_iphoneduo_1x_1080p/hand_mix_02: {cut_s: null, duration_s: 21.24}  # 채울 것
+  s03_20261203_iphoneduo_1x_1080p_zoom2/hand_mix_01: {cut_s: null, duration_s: 22.20}  # 채울 것
+  s03_20261203_iphoneduo_1x_1080p_zoom2/hand_mix_02: {cut_s: null, duration_s: 23.20}  # 채울 것
