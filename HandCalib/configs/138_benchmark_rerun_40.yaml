@@ -1,0 +1,50 @@
+# 138: 논문용 40개 세션(손 영상 320개)의 HandCalib f를 현재 calibrator.py 한 번의 실행으로 다시 추정 (2026-12-09).
+# benchmark/run_benchmark.py를 그대로 쓰며 configs/benchmark.json과 같은 설정 + sessions 목록만 추가.
+# session.json은 고치지 않음 (fill_video_f.py 실행 안 함). 세션 목록 = 137_mix_cut_all.yaml의 40개 세션.
+experiment: 138_benchmark_rerun_40
+data_root: /public/data/handcalib_data
+output_dir: runs/benchmark
+include_invalid: false
+probe_videos: true
+thermal: {pause_c: 70, resume_c: 65, poll_s: 30}
+sessions:
+  - s01_20261116_galaxys25plus_06x_1080p
+  - s01_20261116_galaxys25plus_1x_1080p_zoom2
+  - s01_20261116_iphoneduo_1x_1080p
+  - s01_20261116_iphoneduo_1x_1080p_zoom2
+  - s01_20261117_iphoneduo_05x_1080p
+  - s01_20261117_webcam_1x_1080p
+  - s01_20261118_galaxynote20_1x_1080p
+  - s01_20261123_galaxys25plus_1x_1080p
+  - s01_20261126_galaxynote20_05x_1080p
+  - s01_20261126_galaxynote20_1x_1080p_zoom2
+  - s02_20261116_galaxys25plus_06x_1080p
+  - s02_20261116_galaxys25plus_1x_1080p_zoom2
+  - s02_20261116_iphoneduo_1x_1080p
+  - s02_20261116_iphoneduo_1x_1080p_zoom2
+  - s02_20261117_iphoneduo_05x_1080p
+  - s02_20261117_webcam_1x_1080p
+  - s02_20261120_galaxynote20_1x_1080p
+  - s02_20261123_galaxys25plus_1x_1080p
+  - s02_20261126_galaxynote20_05x_1080p
+  - s02_20261126_galaxynote20_1x_1080p_zoom2
+  - s03_20261126_galaxynote20_05x_1080p
+  - s03_20261126_galaxynote20_1x_1080p
+  - s03_20261126_galaxynote20_1x_1080p_zoom2
+  - s03_20261126_galaxys25plus_06x_1080p
+  - s03_20261126_galaxys25plus_1x_1080p
+  - s03_20261126_galaxys25plus_1x_1080p_zoom2
+  - s03_20261126_iphoneduo_05x_1080p
+  - s03_20261126_webcam_1x_1080p
+  - s03_20261203_iphoneduo_1x_1080p
+  - s03_20261203_iphoneduo_1x_1080p_zoom2
+  - s04_20261126_galaxynote20_05x_1080p
+  - s04_20261126_galaxynote20_1x_1080p
+  - s04_20261126_galaxynote20_1x_1080p_zoom2
+  - s04_20261126_galaxys25plus_06x_1080p
+  - s04_20261126_galaxys25plus_1x_1080p
+  - s04_20261126_galaxys25plus_1x_1080p_zoom2
+  - s04_20261126_iphoneduo_05x_1080p
+  - s04_20261126_iphoneduo_1x_1080p
+  - s04_20261126_iphoneduo_1x_1080p_zoom2
+  - s04_20261126_webcam_1x_1080p
