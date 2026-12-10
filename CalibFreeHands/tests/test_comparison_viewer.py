@@ -3110,6 +3110,26 @@ def test_overlay_hud_external_drag_detaches_only_the_selected_result(tmp_path, q
     viewer.close()
 
 
+def test_four_panels_keep_the_two_by_two_arrangement_in_full_screen_windows(tmp_path, qapp):
+    from PySide6.QtTest import QTest
+    from calibfreehands.visualization.comparison import ComparisonViewer
+    viewer = ComparisonViewer(_session(tmp_path, 4))
+    viewer.resize(1280, 720)
+    viewer.show()
+    viewer.set_mode("split")
+    QTest.qWait(200)
+    viewer._set_configuration_visible(viewer._configuration_index("cfg-3"), False)  # source + 3 results = 4 panels
+    qapp.processEvents()
+    try:
+        for width, height in ((1280, 720), (1920, 960), (2560, 1300)):
+            viewer.resize(width, height)
+            QTest.qWait(200)
+            assert viewer.split_grid.count() == 4
+            assert (viewer.split_columns, viewer.split_rows) == (2, 2), (width, height)
+    finally:
+        viewer.close()
+
+
 @pytest.mark.parametrize("results_to_hide,expected_count,expected_shape", [
     ([], 5, (3, 2)),
     (["cfg-3"], 4, (2, 2)),

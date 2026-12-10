@@ -54,6 +54,22 @@ LEARNED = ("anycalib", "geocalib")                          # calibrators that a
 LABELS = {"checkerboard": "Checkerboard", "hand": "Hand calibration", "anycalib": "AnyCalib", "geocalib": "GeoCalib"}
 FOCAL_NOTICE = "The focal length belongs to one camera: record a new calibration video with this one."
 BOARD_FILE = ("HandCalib", "benchmark", "checkerboard_8x8.html")   # the board to show on a screen (full screen button)
+PROCESSING_MESSAGE = "Processing the work video ..."
+# The stages of the processing run (see app/main.py STAGE_SHARES) in plain words for the loading bar here.
+PROCESS_STAGES = (
+    ("Preparing media", "Preparing the video"), ("Hashing source media", "Preparing the video"),
+    ("Reading video", "Preparing the video"), ("Estimating focal", "Checking the focal lengths"),
+    ("Reconstructing raw poses", "Reconstructing the hand with WiLoR"), ("Creating preview", "Creating the preview"),
+    ("Saving comparison results", "Saving the results"),
+)
+
+
+def process_stage_text(stage: str) -> str:
+    """What the loading bar says for a stage of the processing run (no model ids, no file names)."""
+    for name, text in PROCESS_STAGES:
+        if stage.startswith(name):
+            return text
+    return PROCESSING_MESSAGE
 
 
 def one_line_summary(report: str) -> str:
@@ -162,7 +178,7 @@ class CapturePage(QWidget):
         self._camera_ok = self._camera_opening = False
         self._open_camera_name = ""
         self._notice = ""  # said once with the next status message (the focal length was forgotten)
-        self._phase = "idle"  # idle | starting | recording | stopping | calibrating
+        self._phase = "idle"  # idle | starting | recording | stopping | calibrating | processing (WiLoR runs)
         self._role = ROLE_HAND
         self._focal: float | None = None          # HandCalib's focal (hand video)
         self._board_focal: float | None = None    # the checkerboard's focal
@@ -548,6 +564,8 @@ class CapturePage(QWidget):
             self.rec_chip.set("warn", self._phase.upper())
         elif self._phase == "calibrating":
             self.rec_chip.set("warn", "CALIBRATING")
+        elif self._phase == "processing":
+            self.rec_chip.set("warn", "PROCESSING")
         else:
             self.rec_chip.set("idle", "IDLE")
         self._refresh_rows()
@@ -595,7 +613,9 @@ class CapturePage(QWidget):
 
         row(self.step_board, ROLE_BOARD, self._board_focal, "checkerboard")
         row(self.step_calibration, ROLE_HAND, self._focal, "hand")
-        if self._role == ROLE_WORK and self._phase == "recording":
+        if self._phase == "processing":
+            self.step_work.set("warn", "PROCESSING")
+        elif self._role == ROLE_WORK and self._phase == "recording":
             self.step_work.set("rec", "RECORDING")
         elif self._role == ROLE_WORK:
             self.step_work.set("warn", "NEXT")
@@ -702,7 +722,7 @@ class CapturePage(QWidget):
             return
         message, detail, tone, recording = prompt
         self._overlay.show_prompt(tr(message), tr(detail) if detail else "", tone, self._recording_seconds(), recording,
-                                  progress=self.progress_percent if self._phase == "calibrating" else None)
+                                  progress=self.progress_percent if self._phase in ("calibrating", "processing") else None)
         self._overlay.visible = True
         self.live.update()
 
@@ -713,6 +733,8 @@ class CapturePage(QWidget):
         recording = self._phase == "recording"
         if self._phase == "calibrating":
             return ("Estimating the focal length ...", self.progress_text, "warn", False)
+        if self._phase == "processing":
+            return (PROCESSING_MESSAGE, self.progress_text, "warn", False)
         if self._phase in ("starting", "stopping"):
             return ("Please wait ...", "", "warn", False)
         if self._role == ROLE_BOARD:
@@ -977,6 +999,30 @@ class CapturePage(QWidget):
         shown = " · ".join(f"{tr(name)} {focal:.0f}" for name, focal in items)
         self._say(f"Work video saved ({summary}). Processing starts with {len(items)} focal lengths:", shown)
         self.process_requested.emit(str(video), items)
+
+    # ---- the processing run (WiLoR) -----------------------------------------------------------------------------
+    # It runs in the processing page (calibfreehands.app.shell connects the two); this page only shows the loading
+    # bar and says when it is over, so that nobody has to look at the other page.
+    def processing_started(self) -> None:
+        self._phase = "processing"
+        self.progress_percent = 0.0
+        self.progress_text = process_stage_text("")
+        self._refresh()
+
+    def on_processing_progress(self, percent: int, stage: str) -> None:
+        if self._phase == "processing":
+            self._set_progress(percent, process_stage_text(stage))
+
+    def on_processing_finished(self, ok: bool, text: str) -> None:
+        if self._phase != "processing":
+            return
+        self._phase = "idle"
+        self.progress_percent, self.progress_text = None, ""
+        self._refresh()
+        if ok:
+            self._say("Processing finished. The results are open in the viewer.")
+        else:
+            self._say(text or "Processing failed.", error=True)
 
     # ---- the estimates ----------------------------------------------------------------------------------------
     def _start_job(self, tasks: list[tuple[str, Path]]) -> None:

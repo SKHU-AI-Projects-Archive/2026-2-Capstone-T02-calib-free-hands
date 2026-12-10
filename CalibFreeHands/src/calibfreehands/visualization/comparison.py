@@ -45,6 +45,11 @@ METRIC_FIELDS = ("source_identity", "reference_result_id", "candidate_result_id"
                  "metric_name", "category", "protocol_version", "frame_index", "timestamp_s", "hand",
                  "joint_index", "joint_name", "value", "unit", "valid_status")
 
+# How the split view chooses its columns (see ComparisonViewer._split_grid_shape): the wished width / height of one panel
+# and how much a cell left empty counts against a layout.
+SPLIT_CELL_ASPECT = 1.7
+SPLIT_UNUSED_WEIGHT = 0.8
+
 VIEWER_CHROME_LABEL_STYLE = (
     "QLabel { color: #f2f3f4; background: transparent; padding: 0px; border: none; }"
 )
@@ -1635,12 +1640,14 @@ class ComparisonViewer(QWidget):
             required_height = rows * minimum_height + spacing * (rows - 1)
             horizontal_overflow = max(0, required_width - available_width) / available_width
             vertical_overflow = max(0, required_height - available_height) / available_height
-            aspect_error = abs(np.log((cell_width / cell_height) / 1.4))
+            aspect_error = abs(np.log((cell_width / cell_height) / SPLIT_CELL_ASPECT))
             unused_fraction = (columns * rows - panel_count) / panel_count
             # Avoid vertical scrolling first, then horizontal overflow; next prefer
             # usable landscape-ish cells and denser final rows. The row term breaks ties.
+            # The target aspect and the weight of empty cells keep the arrangement the same when the window
+            # grows to full screen: 4 results stay 2x2 (not 3 columns with an empty hole), as in a small window.
             score = (10 * (horizontal_overflow + 1.5 * vertical_overflow)
-                     + aspect_error + 0.3 * unused_fraction + 0.01 * rows,
+                     + aspect_error + SPLIT_UNUSED_WEIGHT * unused_fraction + 0.01 * rows,
                      columns, rows)
             if best_score is None or score < best_score:
                 best_score, best_shape = score, (columns, rows)

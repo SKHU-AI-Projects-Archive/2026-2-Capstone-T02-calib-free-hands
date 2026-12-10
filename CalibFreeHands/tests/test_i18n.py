@@ -69,6 +69,7 @@ def test_switching_to_korean_and_back_translates_both_pages(shell):
 
 def test_the_guide_texts_are_korean_and_every_guide_text_has_a_translation():
     from calibfreehands.capture import guide as g
+    from calibfreehands.capture import page as cp
 
     i18n.set_language("ko")
     sources = [g.STEP_MESSAGE, g.GuideState().message, g.start_problem(None),
@@ -81,7 +82,9 @@ def test_the_guide_texts_are_korean_and_every_guide_text_has_a_translation():
                "Good, keep it there", *g.STEP_HINTS.values(), g.FRONT_MESSAGE, g.FRONT_HINT, "Done",
                "Show your right hand again", "The hand has to stay in the picture",
                "Place the hand like the guide hand, the whole hand in the picture",
-               "The recording is finished"]
+               "The recording is finished", cp.PROCESSING_MESSAGE, *(text for _name, text in cp.PROCESS_STAGES),
+               "Processing finished. The results are open in the viewer.", "PROCESSING",
+               "Processing did not start. The work video is saved: start it on the Process page."]
     assert [text for text in sources if i18n.tr(text) == text] == []
     assert i18n.tr(g.STEP_MESSAGE) == "안내 손처럼 손을 기울이세요"
     assert i18n.tr(g.start_problem(None)) == "오른손 손바닥을 카메라에 보여주세요"

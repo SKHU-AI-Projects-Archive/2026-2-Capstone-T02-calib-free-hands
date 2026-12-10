@@ -762,14 +762,15 @@ def close_shell(shell):
 def test_shell_hands_the_work_video_to_the_process_page_with_one_row_per_focal(tmp_path, monkeypatch, qapp):
     shell = make_shell(tmp_path)
     started = []
-    monkeypatch.setattr(shell.processing, "start_processing", lambda: started.append(True))
+    monkeypatch.setattr(shell.processing, "start_processing",
+                        lambda: (started.append(True), setattr(shell.processing, "_processing", True)))
     video = tmp_path / "work_01.mp4"
     video.touch()
     shell.process_work_video(str(video), [("Hand calibration", 880.58), ("Checkerboard", 870.0), ("AnyCalib", 900.0),
                                           ("GeoCalib", 910.0)])
 
     rows = shell.processing.configuration_rows
-    assert started == [True] and shell.tabs.currentWidget() is shell.processing
+    assert started == [True] and shell.tabs.currentWidget() is shell.capture  # the window stays on the capture page
     configs = [row.configuration() for row in rows]
     assert [c.name for c in configs] == ["Hand calibration", "Checkerboard", "AnyCalib", "GeoCalib"]
     assert {c.calibration_model_id for c in configs} == {"checkerboard_reference"}
@@ -797,6 +798,72 @@ def test_shell_does_not_start_a_second_run_while_processing(tmp_path, monkeypatc
     assert "still running" in shell.capture.message.text()
     shell.processing._processing = False
     close_shell(shell)
+
+
+def test_the_capture_page_shows_the_loading_bar_while_the_process_page_runs(tmp_path, monkeypatch, qapp):
+    shell = make_shell(tmp_path)
+    try:
+        monkeypatch.setattr(shell.processing, "start_processing", lambda: setattr(shell.processing, "_processing", True))
+        video = tmp_path / "w.mp4"
+        video.touch()
+        shell.process_work_video(str(video), [("Hand calibration", 900.0)])
+        capture = shell.capture
+        assert shell.tabs.currentWidget() is capture
+        assert capture._phase == "processing" and capture.progress_percent == 0.0
+        assert not capture.record_button.isEnabled()  # no new recording while the run is going
+        assert capture._prompt()[0] == "Processing the work video ..."
+
+        shell.processing.processing_progress.emit(52, "Reconstructing raw poses (wilor_original)")
+        assert capture.progress_percent == 52 and capture.progress_text == "Reconstructing the hand with WiLoR"
+        assert "wilor_original" not in capture._prompt()[1]  # no model ids on this screen
+        shell.processing.processing_progress.emit(40, "Creating preview (x)")
+        assert capture.progress_percent == 52  # never backwards
+        assert capture.progress_text == "Creating the preview"
+
+        shell.processing.processing_finished.emit(True, "Completed")
+        assert capture._phase == "idle" and capture.progress_percent is None
+        assert capture.card.isHidden() and capture.record_button.isEnabled() is capture._source_ready()
+    finally:
+        close_shell(shell)
+
+
+def test_the_capture_page_says_when_the_processing_failed_or_did_not_start(tmp_path, monkeypatch, qapp):
+    shell = make_shell(tmp_path)
+    try:
+        video = tmp_path / "w.mp4"
+        video.touch()
+        monkeypatch.setattr(shell.processing, "start_processing", lambda: None)  # nothing starts (e.g. cancelled)
+        shell.process_work_video(str(video), [("Hand calibration", 900.0)])
+        assert shell.capture._phase == "idle" and "did not start" in shell.capture.message.text()
+
+        monkeypatch.setattr(shell.processing, "start_processing", lambda: setattr(shell.processing, "_processing", True))
+        shell.process_work_video(str(video), [("Hand calibration", 900.0)])
+        shell.processing.processing_finished.emit(False, "Failed: out of memory")
+        assert shell.capture._phase == "idle" and "out of memory" in shell.capture.message.text()
+        assert shell.capture.card.property("state") == "error"
+    finally:
+        close_shell(shell)
+
+
+def test_the_process_page_reports_its_progress_and_end_to_the_capture_page(tmp_path, qapp):
+    from types import SimpleNamespace
+
+    from calibfreehands.pipeline.worker import JobState, JobUpdate
+
+    shell = make_shell(tmp_path)
+    try:
+        page = shell.processing
+        seen, ended = [], []
+        page.processing_progress.connect(lambda percent, stage: seen.append((percent, stage)))
+        page.processing_finished.connect(lambda ok, text: ended.append((ok, text)))
+        page._on_job_update(JobUpdate(JobState.PROCESSING, 0.5, 50, 100, 0,
+                                      "1/1 clip.mp4: Reconstructing raw poses (wilor_original)"))
+        assert seen == [(52, "Reconstructing raw poses (wilor_original)")]  # no queue position, no file name
+        page._job_thread = SimpleNamespace(job=SimpleNamespace(state=JobState.FAILED, result=None))
+        page._on_job_finished()
+        assert ended == [(False, "Failed")]
+    finally:
+        close_shell(shell)
 
 
 def test_the_process_page_has_a_progress_bar_with_percentages(tmp_path, qapp):

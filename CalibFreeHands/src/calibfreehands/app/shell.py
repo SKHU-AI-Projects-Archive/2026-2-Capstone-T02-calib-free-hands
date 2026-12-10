@@ -6,7 +6,8 @@
 
 A finished work video is handed from the first page to the second with the focal lengths found (hand,
 checkerboard, AnyCalib, GeoCalib), and processing starts by itself: one result per focal length, shown together in
-the result viewer.
+the result viewer. The window stays on the capture page: its loading bar shows how far the processing is, the
+processing page is only for those who want the details.
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ class AppShell(QMainWindow):
         self.apply_design()
         localize(self)  # Korean if the saved language is Korean
         self.capture.process_requested.connect(self.process_work_video)
+        self.processing.processing_progress.connect(self.capture.on_processing_progress)
+        self.processing.processing_finished.connect(self.capture.on_processing_finished)
         QTimer.singleShot(0, self.capture.start)  # start the receiver once the window is up
 
     def apply_design(self) -> None:
@@ -73,8 +76,12 @@ class AppShell(QMainWindow):
         page._clear_queue()  # the run is for this video only
         page.add_media([video])
         page.use_focals([(tr(name), focal) for name, focal in focals])
-        self.tabs.setCurrentWidget(page)
         page.start_processing()
+        if page.is_processing:
+            self.capture.processing_started()  # the loading bar of the capture page follows the run
+        else:  # e.g. the user cancelled the question about results that already exist
+            self.capture._say("Processing did not start. The work video is saved: start it on the Process page.",
+                              error=True)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt name
         self.capture.shutdown()
