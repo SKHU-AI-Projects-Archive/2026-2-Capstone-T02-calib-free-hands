@@ -19,6 +19,7 @@ import android.util.Log
 import android.view.SurfaceView
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.camchk.controls.CameraControl
@@ -56,6 +57,8 @@ class MainActivity : Activity(), ConnectChecker {
     private lateinit var lockBadge: View
     private lateinit var hintView: TextView
     private lateinit var subtitleView: TextView
+    private lateinit var lensBox: View
+    private lateinit var lensRow: LinearLayout
 
     private var stream: GenericStream? = null
     private var logger: CamLogger? = null
@@ -66,6 +69,9 @@ class MainActivity : Activity(), ConnectChecker {
     private var activeControls: List<CameraControl> = emptyList()
     private var held = false
     private var heldByPc = false // the current lock was made by the PC (recording), not by long-press
+    private var lenses: List<Lens> = emptyList() // what this phone offers (built at the first camera start)
+    private var selectedLens: Lens? = null
+    private var lensSwitchTries = 0 // camera switches tried for the selected lens without success
     private var remote: RemoteControl? = null
 
     // Screen state. Labels and colors match the PC recorder window (pc/recorder_gui.py).
@@ -107,6 +113,8 @@ class MainActivity : Activity(), ConnectChecker {
         lockBadge = findViewById(R.id.lockBadge)
         hintView = findViewById(R.id.hint)
         subtitleView = findViewById(R.id.subtitle)
+        lensBox = findViewById(R.id.lensBox)
+        lensRow = findViewById(R.id.lensRow)
         button.isEnabled = false
         button.setOnClickListener { toggleStream() }
         Ui.secondaryButton(scanButton)
@@ -229,14 +237,92 @@ class MainActivity : Activity(), ConnectChecker {
     private fun onCameraStarted(camera: Camera2Source, controls: List<CameraControl>, camLogger: CamLogger) {
         val id = camera.getCurrentCameraId()
         val manager = getSystemService(CAMERA_SERVICE) as CameraManager
-        camLogger.logCharacteristics(id, manager.getCameraCharacteristics(id))
-        if (controls.isEmpty()) {
-            Log.i(CamLogger.TAG, "no control enabled: library defaults")
-            return
-        }
+        val characteristics = manager.getCameraCharacteristics(id)
+        camLogger.logCharacteristics(id, characteristics)
+        if (lenses.isEmpty()) camLogger.logAllCameras(manager)
+        if (!setupLens(id, manager, camera)) return // the selected lens is on another camera: it is opening now
         val ok = camera.setCustomRequest { builder -> controls.forEach { it.apply(builder) } }
         Log.i(CamLogger.TAG, "controls applied=$ok (${controls.joinToString { it.javaClass.simpleName }})")
         if (!scanNote) setStatus("Camera ready.")
+    }
+
+    // Lens buttons (0.5x / 1x), built once from the camera list. Returns false when the selected lens needs
+    // another camera than the open one: that camera is opened here and onCameraStarted runs again for it.
+    private fun setupLens(id: String, manager: CameraManager, camera: Camera2Source): Boolean {
+        if (lenses.isEmpty()) {
+            lenses = Lenses.available(manager)
+            val saved = prefs.getFloat(PREF_LENS, 1f)
+            selectedLens = lenses.firstOrNull { it.ratio == saved } ?: lenses.firstOrNull { it.ratio == 1f }
+            lensRow.removeAllViews()
+            val density = resources.displayMetrics.density
+            lenses.forEachIndexed { i, lens ->
+                val b = Button(this)
+                b.tag = lens
+                b.text = lens.label
+                b.textSize = 14f
+                b.isAllCaps = false
+                b.setTypeface(b.typeface, Typeface.BOLD)
+                b.minWidth = 0
+                b.minHeight = 0
+                b.stateListAnimator = null
+                b.setPadding(0, 0, 0, 0)
+                b.layoutParams = LinearLayout.LayoutParams(0, (40 * density).toInt(), 1f).also {
+                    if (i > 0) it.marginStart = (6 * density).toInt()
+                }
+                b.setOnClickListener { selectLens(lens) }
+                lensRow.addView(b)
+            }
+            lensBox.visibility = if (lenses.size > 1) View.VISIBLE else View.GONE
+            Log.i(CamLogger.TAG, "lenses=$lenses selected=$selectedLens")
+        }
+        var lens = selectedLens ?: return true
+        if (lens.cameraId != id) {
+            if (lensSwitchTries < 2) {
+                lensSwitchTries++
+                Log.i(CamLogger.TAG, "lens ${lens.label}: opening camera ${lens.cameraId} (open: $id)")
+                camera.openCameraId(lens.cameraId)
+                return false
+            }
+            // The camera did not open (twice): stay on the one that is open.
+            Log.e(CamLogger.TAG, "lens ${lens.label}: camera ${lens.cameraId} did not open")
+            lens = lenses.firstOrNull { it.cameraId == id } ?: return true
+            selectedLens = lens
+            setStatus("The selected camera could not be opened.")
+        }
+        lensSwitchTries = 0
+        renderLens()
+        return true
+    }
+
+    // Selected button green; all buttons off while the PC records (the focal length must not change then).
+    private fun renderLens() {
+        for (i in 0 until lensRow.childCount) {
+            val b = lensRow.getChildAt(i) as Button
+            Ui.lensButton(b, selected = b.tag == selectedLens)
+            b.isEnabled = !heldByPc
+        }
+    }
+
+    private fun selectLens(lens: Lens) {
+        val cam = camera ?: return
+        if (heldByPc) {
+            setStatus("The camera cannot be changed during a recording.")
+            return
+        }
+        if (selectedLens == lens) return
+        // A lock made for the old lens does not fit the new one: back to automatic first.
+        val released = held && setHold(false, byPc = false)
+        selectedLens = lens
+        prefs.edit().putFloat(PREF_LENS, lens.ratio).apply()
+        // Every lens is its own camera: the session restarts and onCameraStarted applies the controls again.
+        lensSwitchTries = 1
+        cam.openCameraId(lens.cameraId)
+        Log.i(CamLogger.TAG, "lens ${lens.label}: opening camera ${lens.cameraId}")
+        renderLens()
+        setStatus(
+            "Camera ${lens.label}." +
+                if (released) " Exposure and focus are back to automatic." else ""
+        )
     }
 
     // Long-press on the preview: freeze the current auto exposure/focus, long-press again to go back to auto.
@@ -285,6 +371,7 @@ class MainActivity : Activity(), ConnectChecker {
                     setHold(false, byPc = true)
                 }
             } finally {
+                renderLens()
                 locked.set(held)
                 done.countDown()
             }
@@ -303,7 +390,11 @@ class MainActivity : Activity(), ConnectChecker {
     private fun stopRemote() {
         remote?.stop()
         remote = null
-        if (heldByPc) main.post { heldByPc = false; setHold(false, byPc = true) } // the PC is gone: back to auto
+        if (heldByPc) main.post { // the PC is gone: back to auto
+            heldByPc = false
+            setHold(false, byPc = true)
+            renderLens()
+        }
     }
 
     private fun toggleStream() {
@@ -470,6 +561,7 @@ class MainActivity : Activity(), ConnectChecker {
 
     private companion object {
         const val PREF_URL = "stream_url"
+        const val PREF_LENS = "lens_ratio"
         const val SILENCE_TIMEOUT_MS = 6000L
         const val REMOTE_PORT = 8898 // pc/run_config_manual.yaml: phone_port
     }
