@@ -1,0 +1,10 @@
+# 137 보조: cut_s가 null인 mix 영상의 circle 시작 후보 시점 제안 (2026-12-07). 137 yaml은 읽기만 함.
+# 후보 = duration_s - circle_len_s (136 24개의 circle 구간 길이 중앙값 약 10초).
+cuts_yaml: configs/137_mix_cut_all.yaml
+data_root: /public/data/handcalib_data
+circle_len_s: 10.0
+window_s: 3.0        # 후보 앞뒤 범위
+step_s: 0.5          # 프레임 간격
+thumb_w: 480         # 썸네일 너비(px)
+grid_cols: 5
+out_dir: outputs/mix_cut_candidates

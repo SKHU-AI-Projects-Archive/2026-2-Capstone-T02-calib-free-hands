@@ -1,62 +1,593 @@
-# Validation checklist
+# 검증 체크리스트
 
-- [x] Branch is `CalibFreeHands`
-- [x] Folder discovery is non-recursive
-- [x] Focal sampling/aggregation unit tests pass
-- [x] NPZ round-trip and missing-value mask test pass
-- [x] ffprobe missing-tool error test pass
-- [x] FFmpeg decoder missing-tool contract test pass
-- [x] Bundled FFmpeg preview encoding test pass
-- [x] Bundled FFmpeg RGB decode smoke test pass (two frames, 8x8 RGB)
-- [x] Pipeline service missing-hand and camera-space integration test pass
-- [x] Preview encoder missing-tool contract test pass
-- [x] Offscreen Qt startup smoke test pass
-- [x] Saved-result viewer load and widget construction test pass
-- [x] MainWindow offscreen construction includes saved-result reopen action
-- [x] CSV/JSON export test pass
-- [x] Settings persistence test pass
-- [x] Queue completion/cancellation test pass
-- [x] Queue operation callback executes actual work boundary (no GUI sleep loop)
-- [x] Worker implementation keeps processing outside the GUI event loop by QThread boundary
-- [x] focal extraction and camera-translation rescale regression test pass
-- [ ] Windows GUI launch (requires PySide6)
-- [x] Raw unannotated media end-to-end test (`local_test_media/5_fold.mp4`)
-- [x] AnyCalib/WiLoR integration test with local model assets
-- [x] AnyCalib CUDA model instantiate and focal inference smoke test
-- [x] AnyCalib application adapter focal inference smoke test
-- [x] Original WiLoR checkpoint loads through MANO with licensed assets
-- [x] WiLoR runtime identity recorded: Python 3.11.7, PyTorch 2.6.0+cu124, CUDA 12.4, RTX 4060 Ti
-- [x] Real NPZ/run.json validation: 502 frames, MANO mesh, masks, focal, provenance
-- [x] Real preview validation: 2D overlay plus original AAC audio preserved
-- [x] Mean aggregation and All-frame sampling smoke path with real model backends
-- [x] MainWindow `_process_media` real pipeline reaches completion and writes result/preview/run.json
-- [x] P0 project-local Windows launcher path and preflight runtime diagnostics
-- [x] P0 OpenPose topology regression and non-sequential bone check
-- [x] P0 vertex translation numerical regression test
-- [x] P0 real OpenGL viewer offscreen construction test
-- [x] P0 real sample rerun: 502 frames, 2x1538 MANO faces, NaN/mask and mesh finite checks
-- [x] P0.1 float32/NaN QPainter regression test and offscreen repaint
-- [x] P0.1 actual Uniform/8/Median short-video run with calibration/reconstruction/preview progress
-- [x] P0.1 cooperative cancellation regression test
-- [x] P0.2 existing NPZ structural validation for 1_insert and 5_fold_p0
-- [x] P0.2 native Windows minimal GL smoke test with grid/axis/line/scatter/mesh
-- [x] P0.2 repeated ResultViewer lifecycle: 5_fold_p0 → 1_insert → 5_fold_p0
-- [x] P0.2 shared display-transform regression test
-- [x] P1-A viewer mesh/grid/axis toggle, auto-fit and raw-data immutability tests
-- [x] P1-A native Qt viewer construction for `1_insert` and `5_fold_p0` results
-- [x] P1-A.1 viewer opacity, axis-length and click-context keyboard routing tests
-- [x] P1-A.1 native Qt interaction checks for `1_insert` and `5_fold_p0` results
-- [x] P1-A.2 mesh render-mode/sample-count control regression tests
-- [x] P1-A.2 native Qt checks for mesh render-state switching and sample-count enablement
-- [x] P1-B synthetic MANO NPZ round-trip and calibration provenance trace regression tests
-- [x] P1-B legacy NPZ reload without MANO parameters
-- [x] P1-C mesh/skeleton visibility transitions and compact opacity layout regression tests
-- [x] Official WiLoR checkpoint and detector downloaded outside protected source tree
-- [x] Official model asset setup script with network access
-- [ ] Interactive viewer/manual validation
-- [ ] P1-B new original WiLoR run confirming MANO parameter persistence in a fresh real result
-- [ ] `git diff` final review
+## Milestone C-2B
 
-Known remaining validation gap: interactive Windows GUI and visual viewer controls
-still require a human manual check; automated offscreen construction and saved
-result reopening pass.
+- [x] 전체 pytest 스위트: 177개 통과. 런타임 Reference/checkerboard/대체 선택, N개 결과 적응형 원본 격자, 현재 프레임 지표 캐시, 손 누락 N/A, 데이터 사용 불가 게이팅, 선택한 Reference 내보내기를 포함
+- [x] 오프스크린 대시보드 테스트가 관절별 값, 신뢰도 불투명도/값/막대/색상 컨트롤, 선택적 오차 벡터, 표시 색상 원시 배열 불변성, 분리된 프레임 동기화를 다룸
+- [x] `src`와 `tests`에 대한 `compileall`, `git diff --check`
+- [x] Overlay + 2, Split + 2, Split + 5에 대한 오프스크린 캡처를 생성하고 레이아웃 구조를 검사
+- [ ] 일반 Windows GUI에서 사람의 시각 검토 필요. 이 환경의 오프스크린 캡처는 글자가 네모(tofu)로 깨지고 OpenGL 뷰포트가 비어 있음
+
+- [x] 브랜치는 `CalibFreeHands`
+- [x] 폴더 탐색은 비재귀
+- [x] 초점 샘플링/집계 단위 테스트 통과
+- [x] NPZ 왕복 및 누락 값 마스크 테스트 통과
+- [x] ffprobe 도구 누락 오류 테스트 통과
+- [x] FFmpeg 디코더 도구 누락 규약 테스트 통과
+- [x] 번들 FFmpeg 미리보기 인코딩 테스트 통과
+- [x] 번들 FFmpeg RGB 디코드 스모크 테스트 통과(프레임 2개, 8x8 RGB)
+- [x] 파이프라인 서비스 손 누락 및 카메라 공간 통합 테스트 통과
+- [x] 미리보기 인코더 도구 누락 규약 테스트 통과
+- [x] 오프스크린 Qt 시작 스모크 테스트 통과
+- [x] 저장 결과 뷰어 로드 및 위젯 생성 테스트 통과
+- [x] MainWindow 오프스크린 생성에 저장 결과 다시 열기 동작이 포함됨
+- [x] CSV/JSON 내보내기 테스트 통과
+- [x] 설정 영구 저장 테스트 통과
+- [x] 대기열 완료/취소 테스트 통과
+- [x] 대기열 작업 콜백이 실제 작업 경계를 실행(GUI sleep 루프 없음)
+- [x] 작업자 구현이 QThread 경계로 GUI 이벤트 루프 밖에서 처리를 유지
+- [x] 초점 추출 및 카메라 이동 재조정 회귀 테스트 통과
+- [ ] Windows GUI 실행(PySide6 필요)
+- [x] 주석 없는 원본 미디어 종단 간 테스트(`local_test_media/5_fold.mp4`)
+- [x] 로컬 모델 자산을 사용한 AnyCalib/WiLoR 통합 테스트
+- [x] AnyCalib CUDA 모델 인스턴스 생성 및 초점 추론 스모크 테스트
+- [x] AnyCalib 애플리케이션 어댑터 초점 추론 스모크 테스트
+- [x] 라이선스 자산으로 MANO를 통해 원본 WiLoR 체크포인트 로드
+- [x] WiLoR 런타임 식별 정보 기록: Python 3.11.7, PyTorch 2.6.0+cu124, CUDA 12.4, RTX 4060 Ti
+- [x] 실제 NPZ/run.json 검증: 502 프레임, MANO 메시, 마스크, 초점, 출처
+- [x] 실제 미리보기 검증: 2D 오버레이와 원본 AAC 오디오 보존
+- [x] 실제 모델 백엔드를 사용한 평균 집계 및 All-frame 샘플링 스모크 경로
+- [x] MainWindow `_process_media` 실제 파이프라인이 완료까지 도달하고 결과/미리보기/run.json을 기록
+- [x] P0 프로젝트 로컬 Windows 런처 경로 및 사전 런타임 진단
+- [x] P0 OpenPose 토폴로지 회귀 및 비순차 뼈대 검사
+- [x] P0 정점 이동 수치 회귀 테스트
+- [x] P0 실제 OpenGL 뷰어 오프스크린 생성 테스트
+- [x] P0 실제 샘플 재실행: 502 프레임, 2x1538 MANO 면, NaN/마스크 및 메시 유한성 검사
+- [x] P0.1 float32/NaN QPainter 회귀 테스트 및 오프스크린 다시 그리기
+- [x] P0.1 실제 Uniform/8/Median 짧은 비디오 실행(캘리브레이션/복원/미리보기 진행률 포함)
+- [x] P0.1 협력적 취소 회귀 테스트
+- [x] P0.2 1_insert와 5_fold_p0에 대한 기존 NPZ 구조 검증
+- [x] P0.2 격자/축/선/산점/메시를 포함한 네이티브 Windows 최소 GL 스모크 테스트
+- [x] P0.2 반복되는 ResultViewer 수명 주기: 5_fold_p0 ??1_insert ??5_fold_p0
+- [x] P0.2 공유 표시 변환 회귀 테스트
+- [x] P1-A 뷰어 메시/격자/축 토글, 자동 맞춤, 원시 데이터 불변성 테스트
+- [x] P1-A `1_insert`와 `5_fold_p0` 결과에 대한 네이티브 Qt 뷰어 생성
+- [x] P1-A.1 뷰어 불투명도, 축 길이, 클릭 컨텍스트 키보드 라우팅 테스트
+- [x] P1-A.1 `1_insert`와 `5_fold_p0` 결과에 대한 네이티브 Qt 상호작용 점검
+- [x] P1-A.2 메시 렌더 모드/샘플 수 컨트롤 회귀 테스트
+- [x] P1-A.2 메시 렌더 상태 전환 및 샘플 수 활성화에 대한 네이티브 Qt 점검
+- [x] P1-B 합성 MANO NPZ 왕복 및 캘리브레이션 출처 추적 회귀 테스트
+- [x] P1-B MANO 파라미터가 없는 레거시 NPZ 다시 로드
+- [x] P1-C 메시/스켈레톤 표시 전환 및 간결한 불투명도 레이아웃 회귀 테스트
+- [x] 모델 설정 검증, 원본 프리셋 값, 레지스트리 팩토리 테스트
+- [x] 모델/프리셋 GUI 컨트롤, 사용 불가 모델 상태, 사용자 지정 기본값 영구 저장, 오래된 ID 대체 테스트
+- [x] 선택한 백엔드 연결 및 모델/프리셋 출처 회귀 테스트
+- [x] 비교 세션 캘리브레이션 및 원시 자세 중복 제거 테스트
+- [x] 서로 다른 초점 값을 가진 공유 원시 자세가 독립적인 정규 NPZ 출력을 생성
+- [x] 세션 JSON/NPZ 왕복, 취소 상태, 사용 불가 백엔드 검증
+- [x] 설정 행 추가/제거, 고정 ID, 중복 선택, 기준 초점 UI 테스트
+- [x] 전체 pytest 및 오프스크린 Qt 테스트 스위트(86개 통과)
+- [x] Milestone A 대기열 워크플로 회귀: Open 메뉴, 파일/폴더 입력, 경로 식별, 제거/비우기, 직렬 처리, 부분 실패, 취소, 컨트롤 잠금, 출력 영구 저장, 자동 Viewer 라우팅, 초점 표시 여부
+- [x] Milestone A 이후 전체 pytest 및 오프스크린 Qt 스위트(102개 통과)
+- [x] 출력 기본 경로 쓰기 사전 점검이 배치를 `Failed`로 중단. 미디어별 실패 상세는 대기열 항목에 유지
+- [x] `src`와 `tests`에 대한 Python compileall
+- [x] 범위가 제한된 실제 대기열 스모크: 1초 로컬 비디오, 캐시된 Original AnyCalib + WiLoR/MANO, 출력 기록, `Completed`, GUI 스레드 ResultViewer 생성
+- [x] 초점 진행률 범위, 미리보기 중 취소, 단일 설정 출력 호환성에 대한 회귀 테스트
+- [x] 다중 행 프리셋 로드, 영구 설정 스냅샷, 잘못된 스냅샷 대체, 파일 대화상자 필터와 무관한 저장 결과 라우팅
+- [x] 저장된 3개 결과 세션으로부터 비교 뷰어 생성 및 Overlay/Split 프레임 유지
+- [x] Split 카메라 초기화, 프리셋, 궤도/이동/확대 상태 동기화 테스트
+- [x] 설정 색조, 프레임/손 신뢰도 알파, NaN 대체, 표시 여부 테스트
+- [x] Reference 관절/깊이/이동 지표 및 CSV/JSON 수치 내보내기 테스트
+- [x] 공유 미디어 원본을 한 번만 디코딩하고 프레임 목록을 설정 간에 재사용
+- [x] 공식 WiLoR 체크포인트와 검출기를 보호된 소스 트리 밖에 다운로드
+- [x] 네트워크 접근이 가능한 공식 모델 자산 설정 스크립트
+- [x] 실제 동일 원본 결과로 대화형 Windows GUI 검사 수행. C-2B 전체에 대한 사용자 승인은 최종 마감 절에 기록
+- [ ] C-2B 일반 Windows 시각 검토: Overlay + 2개 결과, Split + 2, Split + 5
+- [ ] 새 결과에서 MANO 파라미터 저장을 확인하는 P1-B 신규 original WiLoR 실행
+- [x] 기존 `4_assemble.mp4`의 처음 3프레임에 대한 실제 AnyCalib + WiLoR/MANO 스모크. 네트워크 다운로드 없이 단일 및 2개 설정 출력을 검증
+- [ ] `git diff` 최종 검토
+
+개별 기록되지 않은 Windows 레이아웃 경우: Split + 2와 Split + 5. 실제 Overlay + 3과 Split + 3 레이아웃은 검사했고, 사용자는 C-2B 전체 인수를 별도로 승인했습니다.
+
+## Milestone B ??UX Polish / CFH Result Bundle / Result Loading
+
+- [x] 메뉴 없는 Open 버튼에서 바로 열리는 Windows 네이티브 파일/폴더 선택 경계. 다중 파일/직접 폴더 대기열 의미를 테스트
+- [x] 마지막 입력 및 결과 디렉터리 영구 저장. 드래그 앤 드롭과 비재귀 탐색도 계속 테스트에 포함
+- [x] 설정 제목, 입력 너비, 순차 기본 이름, 정렬된 Theme/Language, 별도 Output 행 테스트
+- [x] 일반 처리 UI에서 Preserve audio 컨트롤 제거. 미리보기 인코더는 유지하되 자동 미리보기는 false
+- [x] `.cfh` 왕복이 정규 배열과 메타데이터를 보존. 아카이브는 정확히 `result.npz`와 `metadata.json`만 포함
+- [x] 잘못된 ZIP, 누락/추가 멤버, 잘못된 메타데이터/스키마, 잘못된 SHA, 원시 자세 NPZ를 거부
+- [x] 원자적 쓰기 실패 시 부분 결과나 임시 파일이 남지 않음
+- [x] 안전한 파일명 및 Ask/Overwrite/Auto rename/Skip 결과 파일 충돌 동작 테스트
+- [x] 처리 시 Output에 `.cfh` 파일을 하나 이상 기록하고 내부 임시 작업 공간을 정리
+- [x] 원본 파일명이 달라도 동일 원본 비교는 SHA256을 사용. 서로 다른 원본이 섞인 선택은 읽기 쉬운 오류를 표시
+- [x] 단일 및 비교 뷰어가 bundle을 직접 로드. 원본이 없어도 3D 보기는 가능
+- [x] 레거시 정규 NPZ 및 세션 API를 계속 테스트에 포함. 원시 자세 NPZ는 읽기 쉬운 오류를 표시
+- [x] 오프스크린 Qt 애플리케이션 스위트: 125개 통과
+- [x] 실제 1프레임 Original AnyCalib + Original WiLoR 스모크가 `.cfh` 1개를 생성. bundle 로드 및 ResultViewer 생성 통과
+- [x] 실제 2개 설정 스모크가 동일 원본 `.cfh` 2개를 생성하고, Output에는 bundle만 존재하며, WiLoR 포즈 모델 하나를 공유하고, ComparisonViewer를 생성
+- [x] `HandCalib/AnyCalib/anycalib/__init__.py`에서 실제 AnyCalib 모듈 출처를 기록
+- [x] 자동 미리보기가 생성되지 않았고 내부 임시 작업 공간이 제거됨
+- [x] C-1 프리셋 스키마 검증, 영구 저장, 가져오기/내보내기, 기본 제공 보호, 사용자 지정 상태 감지, 기본값 초기화 테스트
+- [x] C-1 Checkerboard 초점 파일명 형식 및 충돌 동작 테스트
+- [x] C-1 네이티브 대화상자 경계, 취소, 읽기 쉬운 대체 경고, 대기열 라우팅 테스트
+- [x] C-1 Windows Common Item Dialog 스모크: C:와 D:에서 초기화하고 현재 폴더를 선택해 선택한 폴더 경로를 반환
+- [x] 사용자가 보고한 Windows 점검: 네이티브 대화상자 파일 선택과 D: 이동이 동작
+- [x] C-1 비교 실행이 행 전반에서 공유 WiLoR 복원 백엔드를 한 번만 생성
+- [x] C-1 집중 pytest 스위트: 82개 통과
+- [x] C-1 전체 pytest 스위트: 153개 통과
+- [x] C-1 `src`와 `tests`에 대한 Python compileall
+- [x] C-1 `git diff --check` 및 최종 변경 파일/범위 검토
+- [x] C-1 수정 단계 프리셋 출처/미리 채움, 고정 ID 덮어쓰기, 다른 이름으로 저장 식별, 기본 제공 예약, Custom 항목 회귀
+- [x] C-1 수정 단계 대상 테스트: 118개 통과
+- [x] C-1 수정 단계 전체 pytest 스위트: 163개 통과
+- [x] C-1 수정 단계 `src`와 `tests`에 대한 Python compileall
+- [x] C-1 수정 단계 오프스크린 MainWindow 스크린샷을 980x560과 1180x720에서 검토: Original 행 1개와 Original + Checkerboard Reference. 공유 격자 열, 간결한 설정 그룹, 늘어나는 Output 행
+- [x] C-1 수정 단계 `git diff --check`
+- [x] C-1 수정 단계에 대해 사용자가 보고한 일반 Windows GUI 최종 시각 승인
+- [x] C-1 수정 단계에 대해 사용자가 보고한 대화형 Windows GUI 점검 및 승인
+- [x] C-2A 해석적 지표 테스트: 완전 일치, 10 mm 측면 오프셋, 25 mm 깊이 오프셋, 누락/NaN 관절, 좌/우 및 프레임 인덱스 정렬
+- [x] C-2A 이동 가용성, 토폴로지 게이트 MPVPE, PA-MPJPE/PA-MPVPE 유사 정렬, 원시 배열 불변성 테스트
+- [x] C-2A 프로토콜 레지스트리가 검증되지 않은 WiLoR 벤치마크 및 시간 지표를 대기 상태로 유지
+- [ ] C-2A 저장된 `.cfh` 스모크 테스트(저장소에 `.cfh` 결과 bundle이 없음)
+- [x] 시작 핫픽스 새 프로세스 `import calibfreehands.app.main` 회귀 테스트
+- [x] 수정 전 원래의 시작 ImportError를 재현. 근본 원인: 패키지 즉시 초기화 중 `JOINT_NAMES` 교차 import
+- [x] 내보내기 경로, 파이프라인 결과, 시각화 토폴로지 import가 새 프로세스에서 가볍게 유지됨
+- [x] 오프스크린 MainWindow 생성 스모크 테스트(`MAINWINDOW_OK`)
+- [x] 최종 전체 diff 검토
+
+## C-2B UI / 표현 수정 단계
+
+- [x] 대상 Comparison Viewer 및 초점 행 회귀 테스트: 16개 통과
+- [x] 뷰포트 자식 HUD 지오메트리, 즉시 지표, Reference 배지, HUD 컨트롤을 포함
+- [x] 합성 관절 오차 값, Reference 제외, 손 좌/우 표시 여부, 관절 이름 모드를 포함
+- [x] 검출 신뢰도 용어/손 단위 범위, 별도의 Mesh 불투명도, Mesh 꺼짐 시 비활성 상태를 포함
+- [x] 런타임 전용 패널 재정렬이 ID/원시 배열을 보존하고 Results 메뉴 순서를 갱신
+- [x] 재생 자동 숨김, 마우스 복원, 일시정지 시 표시, F11/Escape 동작을 포함
+- [x] 전체 pytest 스위트: 182개 통과
+- [x] Presentation Redesign에 대한 시작 import, compileall, `git diff --check`
+- [x] Overlay + 3(표시/숨김), Split + 3, Split + 5, 관절 주석에 대한 오프스크린 캡처를 생성하고 검사
+- [x] 오프스크린 검토에서 HUD 오버레이, 간결한 지표 행, Original Media 우선, 사용 가능한 Split 3/5 레이아웃을 확인
+- [x] 오프스크린 관절 주석 캡처에서 투영된 라벨을 확인. 일치하는 합성 관절은 예상대로 세로로 쌓임
+- [ ] 일반 Windows GUI에서 사람의 시각 검토 필요. 헤드리스 OpenGL 캡처는 손 메시/원본 영상을 안정적으로 렌더링하지 못하며, 컨트롤이 보이는 Overlay 캡처에서 HUD 텍스트가 깨질 수 있음
+
+## C-2B 재생 성능 최적화 단계
+
+- [x] PlaybackClock 가짜 단조 시계 테스트가 30 fps, 불규칙 타임스탬프, 잘못된/중복 대체, 속도 연속성, 일시정지/재개, 프레임 건너뛰기를 다룸
+- [x] 오프스크린 ComparisonViewer 점검이 100프레임 HUD 재사용, 스크롤 보존, 활성 모드, 숨겨진 결과, 비활성 주석/벡터, 속도 컨트롤을 다룸
+- [x] Windows 전체 pytest 스위트: 193개 통과
+- [x] 시작 import, `compileall -q src tests`, `git diff --check`
+- [x] 동일 원본 `.cfh` 결과 3개를 사용한 실제 Windows `4_assemble.mp4`(1080×1920, 30 fps): 6초 시나리오 5개. 원본 시계가 실제 6.0초당 원본 6.0초로 측정됨
+- [x] 프레임 갱신 / 평균 `_set_frame` ms / p95 ms: Overlay 29.99 fps / 0.61 / 0.67; Confidence 29.96 / 6.12 / 10.85; Annotations 29.99 / 0.61 / 0.72; Full 29.99 / 6.56 / 13.70; Split 3 29.88 / 0.33 / 0.36
+- [x] 프로세스 RAM 3.72–3.74 GB 샘플링. 이전 3.9 GB 관측치 이내이며, 공유 디코딩 프레임 캐시는 그대로
+- [x] HUD 스타일시트/레이아웃 루프 수정으로, 동일 조건의 3초 프로브에서 샘플링한 프로세스 CPU가 유휴 98.8% / 재생 101.6%에서 유휴 4.7% / 재생 27.1%로 감소
+- [x] OpenGL 렌더러가 Intel UHD Graphics 750으로 확인됨. 프로세스별 Windows GPU Engine 3D 샘플은 0–5.64%(1초 간격 샘플링, 일부 샘플에서 잘못된 데이터 경고). NVIDIA 사용률은 시스템 전체 값이므로 Intel 렌더링 추정에 사용하지 않음
+- [x] Windows GUI 재생 스모크: 0.1×/1×/2× 선택, 연속 재생, 일시정지, 원본 동기화, 자동 숨김, Split 모드. 8개 속도 전체 최종 매트릭스는 사용자 검토가 여전히 필요
+
+## C-2B 표현 UX 안정화
+- [x] 전체 pytest 스위트: 201개 통과. 고정 뷰포트 지오메트리, HUD 상호작용, hover 메뉴, 주석 모드, 재정렬 수명 주기를 포함
+- [x] 합성 테스트 전용 결과 패널 6개로 1280x800에서 Windows GUI 시각 점검. 드래그 재정렬로 Method 2/Method 1 순서가 바뀜
+- [x] Split + 3 레이아웃에 대한 Windows GUI 시각 검토. 가리킨 관절의 가독성은 사용자 검토로 남아 있음
+
+## C-2B 미디어 메모리 최적화
+- [x] 제공자 테스트: 지연 순차 디코드, 반복 요청 병합, 캐시 적중/제거/예산, 역방향 탐색, 최신 요청 교체, 이미지 버퍼 소유권, 원본 누락/변경, 원본 공유
+- [x] Windows 전체 pytest 스위트: 207개 통과. `import calibfreehands.app.main`, compileall, diff 검사 통과
+- [x] Windows 4_assemble.mp4(570 프레임) + 동일 원본 CFH 결과 3개: 모든 행이 제공자 하나를 공유. 프레임 569 디코딩. 제거 후 재읽기를 포함해 디코딩된 프레임 삽입 931회. 캐시 379.7 MiB로 384 MiB 상한 이내
+- [x] 측정한 프로세스 RSS: 결과를 연 뒤 220.7 MiB, 프레임 569까지 디코딩한 뒤 594.5 MiB, 재생 후 606.9 MiB. 이전 전체 프레임 사전 로드 관측치는 약 3.7 GiB
+- [x] 프레임 0/60/150/300/569에서의 탐색 지연: 0/310/506/834/1458 ms
+- [x] 4초 재생 프로브: 1x는 프로세스 CPU 19.1%에서 원본 29.99 fps, 2x는 프로세스 CPU 30.8%에서 원본 59.95 fps
+
+## C-2B 최종 검증
+- [x] C-2B 완료 — 사용자가 수동 승인(2026-11-03). 상세 근거는 아래에 기록된 개별 시나리오로 한정됨.
+- [x] Windows GUI가 추론 없이 동일 원본 CFH 결과 3개를 열었고, 1280x720 최소 창에서 Overlay와 Split + 3을 검사. 1280x800 레이아웃 지오메트리도 오프스크린에서 확인
+- [x] 실제 원본 비디오, 동기화된 결과 자세, 현재 프레임 지표가 재생 중 갱신되었고, 컨트롤은 재생 중 자동으로 숨겨졌다가 마우스 활동 시 돌아옴
+- [x] Windows UI 속도 선택기가 0.1x와 2x를 수용. 별도의 4초 프로브로 1x/2x 재생 속도를 확인
+- [x] C-2B 최종 강화 스위트: 211개 통과. 애플리케이션 import, compileall, diff 검사 통과
+- [x] 사용자의 최종 Windows 검토에서 자동 숨김, Pin, 마우스 복원, 원본 로딩 안정성, 2× 원본/2D/3D 동기화, 일시정지/탐색, 드롭다운 및 팝업 동작, HUD, 주석 모드, 속도 매트릭스, QWindow 핫픽스 후 깨끗한 콘솔을 승인함.
+- [ ] 개별 기록되지 않은 과거 시나리오(예: Split + 2, Split + 5)는 확인된 것으로 주장하지 않음. 이는 사용자의 C-2B 전체 승인을 뒤집지 않음.
+
+
+## C-2B 최종 안정화 및 강화
+
+- [x] 회귀 테스트가 먼저 QWindow `isAncestorOf` TypeError, QComboBox `.menu()` AttributeError, 지연된 hover 동작, HUD 스크롤 영역 존재, 원본 프레임 자리 표시자 깜빡임을 재현
+- [x] 최종 강화 후 대상 표현/뷰어/제공자 스위트: 60개 통과
+- [x] 오프스크린 Qt 점검이 QWindow 이벤트, 콤보 닫기 안전성, 즉시 hover 열기, 버튼/메뉴 이동, 클릭 래치, 바깥 클릭 닫기, 두 번째 토글, Escape/동작 닫기, 스크롤 없는 HUD, 맞춤 경계, 원본 프레임 유지, 오래된 ready 필터링을 다룸
+- [x] Windows 앱이 추론 없이 동일 원본 `.cfh` 결과 3개를 열었음. 재생 프레임/지표 갱신과 핀 상태를 포함해 Overlay와 Split + 3을 검사
+- [x] 기존 Phase 3 로컬 미디어 벤치마크 유지: 캐시 379.7 MiB(384 MiB 이내), 재생 후 프로세스 RSS 606.9 MiB, 1x/2x 재생 프로브 29.99/59.95 원본 fps
+- [x] 최종 수정 후 전체 pytest: 211개 통과. 시작 import `IMPORT_OK`. compileall 및 `git diff --check` 통과
+- [x] 1280x800 오프스크린 레이아웃 점검에서 HUD가 뷰포트 안에 유지됨. 실제 Windows 창은 1282x752에서 검사(최소 콘텐츠 목표 1280x720)
+- [x] 사용자가 2026-11-03에 C-2B 전체 결과를 수동 승인. 이는 기록되지 않은 개별 레이아웃 시나리오를 보증하지 않음.
+
+## C-2B 최종 동기화 및 메뉴 일관성 수정
+- [x] 비동기화 경로 재현: 공유 MediaFrameProvider가 요청된 RGB 프레임을 아직 디코딩 중일 수 있는 동안 ComparisonViewer가 슬라이더, 2D/3D, HUD를 즉시 진행시킴.
+- [x] 보류된 표시, 원자적 ready 전환, 오래된 완료 폐기, 일시정지 무효화, 정확한 수동 탐색에 대한 지연 원본 테스트 추가.
+- [x] Reference, Speed, Color by 콤보 선택기에 대한 hover 열기/클릭 래치 테스트 추가. QToolButton 메뉴 전환, 바깥 클릭, 두 번째 토글, 동작, Escape 커버리지는 유지.
+- [x] 최종 동기화 변경 후 대상 비교 뷰어 테스트: 34개 통과.
+- [x] 최종 동기화 변경 후 Windows 전체 pytest 스위트: 218개 통과. 애플리케이션 import, compileall, `git diff --check` 통과.
+- [x] 일반 Windows GUI가 추론 없이 동일 원본 `.cfh` 결과 3개를 열었음. 2× 재생이 원본, 오버레이, 3D 자세, 현재 프레임 지표를 함께 진행시켰고, 일시정지는 표시된 프레임을 유지.
+- [x] Results와 Detection 메뉴가 열렸고, Reference를 1300에서 1500으로 바꾸자 지표가 갱신됨. Speed 선택기가 2×를 수용. 자동화된 Qt 테스트가 드롭다운 컨트롤 전반의 hover 열기, 일시적 닫기, 클릭 래치, 두 번째 토글, 바깥 클릭, Escape, 동작 닫기를 다룸.
+- [ ] 실제 Windows 포인터 hover 열기 동작은 사용 가능한 UI 자동화 컨트롤로 직접 시험하지 못함. 최종 사용자 시각 검토가 남아 있음.
+
+## C-2B 최종 QWindow EventFilter 핫픽스
+- [x] 회귀 재현: 활성 Reference 콤보가 있을 때 `_is_active_hover_menu(QWindow)`가 수정 전에 `QWidget.isAncestorOf(QWindow)` TypeError를 발생시킴.
+- [x] QWidget 조상 관계는 QWidget 대상에 대해서만 확인. 활성 콤보/메뉴 팝업 창은 QWidget `windowHandle()` 식별자로 일치시킴. 관련 없는 QWindow 대상은 QWidget API를 호출하지 않고 false를 반환.
+- [x] 회귀 커버리지: QWidget 루트/자식, 관련 없는 QWindow, 실제 QComboBox 팝업 QWindow, 실제 QMenu 팝업 QWindow, 두 활성 드롭다운 유형에 대한 eventFilter Hide/MouseButtonPress 처리.
+- [x] 대상 비교 뷰어 테스트: 35개 통과. 전체 pytest: 219개 통과. 앱 import `IMPORT_OK`, compileall, `git diff --check` 통과.
+- [x] Windows GUI 스모크: 추론 없이 기존 동일 원본 `.cfh` 결과 3개를 열었음. Reference, Speed(2×), Results, Detection 팝업을 조작. 22초 관찰 구간 동안 2× 재생이 실행되어 프레임이 진행됨. 캡처된 stderr에 traceback, Python override 오류, TypeError, AttributeError 없음(모두 0건).
+- [ ] 직접적인 hover 전용 테스트는 사용 가능한 Windows UI 자동화 API로 제한됨. 드롭다운 진입/이탈은 컨트롤 클릭에 수반되는 포인터 이동으로 확인. 최종 사용자 승인이 남아 있음.
+
+## C-2C 통합 결과 뷰어
+
+- [x] 단일 결과 모드 인수 범위: Result 제목, Reference/지표/오차 벡터/비교 내보내기/results 메뉴 없음, 자기 참조 지표 캐시나 배지 없음, 단일 결과 Split, 원본 누락 시 3D 사용 가능, 정적 이미지 1프레임 캐시, MANO 메시 토글, 속도 프리셋 8개, 정확한 프레임 탐색
+- [x] 메인 창 처리 자동 열기가 결과 1개는 ComparisonViewer 단일 모드로, 결과 2개는 ComparisonViewer 비교 모드로 라우팅
+- [x] 수동 `View Results...`가 `.cfh` bundle 하나 또는 여러 개를 ComparisonViewer로 라우팅. 다중 결과 동일 원본 강제는 계속 테스트에 포함
+- [x] 전체 pytest: 224개 통과. 실제 Windows 단일 `.cfh`를 Overlay와 Split에서 검사. Windows 3개 결과 `.cfh`를 Overlay와 Split에서 검사
+- [x] 현재 단일 및 다중 Windows 창이 추론을 다시 실행하지 않고 원본 미디어와 저장된 2D/3D 데이터를 표시. 단일 모드는 비교 전용 컨트롤을 생략했고 다중 모드는 Reference와 비교 HUD를 유지
+- [x] 570프레임 샘플에서 단일 결과 재생 프로브를 각 4초 동안 측정: 1x는 원본 29.75 fps, 2x는 원본 59.75 fps. Windows 2x 재생에서 원본, 2D, 3D가 함께 진행되는 것을 시각적으로 확인
+- [x] 단일 결과 1x 재생 24초 동안 제공자 캐시가 402,653,184 바이트 중 398,131,200 바이트에 도달하고 프레임 656개를 제거. 캐시는 384 MiB 한도 내에 유지
+- [x] 활성 단일 결과 재생 후 QApplication 종료 훅이 제공자를 닫았고, 7초 종료 스모크에서 stderr 출력 없음
+
+## 첫 사용자 UX 및 안정성 개선
+
+이 개선 단계의 아래 항목은 모두 구현 및 검증 대기 중입니다. 인수 항목은 아직 실행되지 않았습니다.
+
+### 첫 사용자 흐름
+
+- [ ] 원래 피드백 제공자가 변경 사항에 대한 사전 설명 없이 실행 → 미디어 선택 → 설정 → Start Processing → 완료 → 결과 뷰어 → 재생 → 3D 점검을 반복
+- [ ] 가능한 경우, 이전에 사용해 본 적 없는 두 번째 팀원이 흐름을 반복. 코칭 없이 Manual Focal의 의미, Add 위치, Viewer 컨트롤 발견 용이성을 관찰
+
+### P0 안정성
+
+- [ ] Windows GUI 선택기 매트릭스: 단일 파일, 여러 파일, 폴더, 현재 폴더, C: 및 D: 위치, 취소, 닫기/다시 열기, 반복 사용. 네이티브 선택기를 정상적으로 사용하며 HRESULT 0x80004002가 발생하지 않음
+- [ ] 실제 네이티브 선택기 실패 시 읽기 쉬운 사유를 표시하고, 대체 경로를 열며, 충돌하지 않고, 선택을 계속할 수 있음. 일반적인 Windows 설치에서는 대체 경로가 일상 경로가 아님
+- [ ] 서로 다른 원본 결과 A, B, C를 열기/재생/닫기하면서 각 경계에서 프로세스 RSS, 활성 제공자 수, 레지스트리 항목, 활성 작업자 수, 디코딩된 캐시 바이트를 기록
+- [ ] 동일 원본의 동시 Viewer가 제공자를 공유하는지 확인. 하나를 닫아도 유지되고, 마지막 사용자가 닫히면 레지스트리 항목이 제거되고 작업자가 중지되며 캐시/리소스가 해제됨
+- [ ] 제공자별 캐시가 범위 내에 유지되고 사용하지 않는 원본 캐시가 누적되지 않는지 확인. 프로세스 RSS가 기준선으로 정확히 돌아올 필요는 없음
+- [ ] Error Vectors Off/Candidate 전환을 여러 번 반복. 설명 없는 작은 창, 오래된 벡터, UI/렌더링 상태 불일치가 없음
+- [ ] 뷰포트 공간이 충분한 경우와 제한된 경우에 HUD Small → Medium → Large를 조작. 실제 크기는 줄어들 수 있으며 요청한 크기를 복원해야 함
+- [ ] Results/Detection 팝업 값, 포커스, 팝업 표시 여부를 변경. 뷰포트 경계, 요청 크기, 내용이 바뀌지 않았다면 HUD가 일시적으로 줄어들지 않음
+- [ ] 넓은 뷰포트와 좁은 뷰포트에서 메인 창 선택기/설정 행과 Viewer 결과/설정 이름/HUD(`Manual Focal 1500 px [REFERENCE]` 포함)의 Manual Focal을 확인. 숫자와 `px`가 함께 유지되고 줄바꿈이 의미 있게 이루어짐
+- [ ] 저장된 표시 이름에 `Checkerboard Reference`가 있는 과거 `.cfh`를 열기. Viewer는 모델/메타데이터 맥락에서 `Manual Focal`로 표시하고 파일 메타데이터와 파일명은 변경되지 않음
+- [ ] 원본 디코딩/재생이 활성인 상태에서 애플리케이션을 닫기. 콘솔에 작업자, Qt 시그널, 종료 오류가 없음
+
+### MainWindow 첫 사용자 레이아웃
+
+- [ ] Preset 행에는 프리셋 컨트롤만 있고 Add Configuration은 더 이상 그 행에 없음
+- [ ] `+ Add`가 설정 표 아래에 나타나 Name과 정렬되고, 반복해서 추가해도 마지막 행 아래에 유지됨
+- [ ] 열 순서는 Name, Calibration, Focal, Reconstruction, Action
+- [ ] Manual Focal이 Focal (px)를 활성화. 다른 모든 캘리브레이션 선택은 이를 비활성화하거나 명확한 N/A 상태를 표시
+- [ ] Sampling/Sample Count/Aggregate와 Theme/Language가 요청한 계층 위치에 있음
+- [ ] Output 경로, Browse, Collision이 간결한 한 행에 함께 나타남. 경로가 주된 늘어남을 가지며 확인 가능한 상태로 유지됨
+- [ ] 기본 Original, 추가한 설정 1개, 여러 행, Manual Focal 행, 더 작은 데스크톱 창, 1280×800급 레이아웃을 점검
+
+### 단일 결과 Viewer
+
+- [ ] 재생 하단 컨트롤에 균형 잡힌 좌우 여유가 있음
+- [ ] Speed 스테퍼가 현재 프리셋을 표시. 낮춤/높임 동작이 인접 속도를 선택하고 양 끝을 지킴
+- [ ] 속도를 바꿔도 재생 위치와 기존 타임스탬프 시계 동작이 유지됨
+- [ ] Previous, Play/Pause, Next가 적절한 기본 아이콘을 사용. 재생 상태에 따라 아이콘이 바뀌고 툴팁과 접근성 이름이 유지됨
+- [ ] Overlay/Split 세그먼트 컨트롤은 항상 정확히 하나의 선택 상태를 가짐
+- [ ] Pin 토글이 ON/OFF를 눈에 띄게 구분. ON이면 자동 숨김을 막고 OFF이면 허용
+- [ ] HUD를 네 모서리 모두로 드래그. 놓은 뒤 부드럽고 논블로킹인 애니메이션으로 가장 가까운 고정점에 스냅
+- [ ] HUD 드래그가 3D 뷰를 회전/이동하거나 주석 hover를 유발하지 않음. 놓은 뒤 뷰포트 상호작용이 재개됨
+- [ ] HUD의 요청/실제 Small/Medium/Large 동작과 크기 복구가 여유 있는 뷰포트와 제한된 뷰포트에서 동작
+- [ ] Detection, 해당되는 경우 Results, Annotations, Reference 식별 줄바꿈, 콘솔 안정성, 전체 화면, 기존 자동 숨김 동작 회귀 통과
+
+### 다중 결과 Viewer 및 회귀
+
+- [ ] 동일 원본 결과 여러 개로 Viewer 상호작용 점검을 반복
+- [ ] Reference, Metrics, Error Vectors Off/Candidate 반복 토글, 결과 표시 여부, Detection이 올바른 상태와 렌더링을 유지
+- [ ] C-2B 원자적 원본/2D/3D 표시, 2× 동기화, 일시정지/탐색, 제한된 캐시, 자동 숨김, Pin, 전체 화면, 메뉴 hover/래치 회귀 통과
+- [ ] C-2C 통합 단일/다중 라우팅, 원본 누락 시 3D, 정적 이미지 원본, MANO 메시, 동일 원본 검증 회귀 통과
+- [ ] `.cfh` 스키마, 프리셋, 내부 모델 ID, 초점 출처, 신뢰도 의미, 지표, 좌표, 모든 과학적 규약이 변경되지 않음
+- [ ] 구현에 대한 전체 테스트/import/compile/diff 검증이 기록됨. 테스트한 흐름에 콘솔 traceback, Qt 시그널 오류, TypeError, AttributeError가 남아 있지 않음
+
+## 첫 사용자 UX 및 안정성 개선 — 구현 점검 (2026-11-03)
+
+### 자동화
+
+- [x] 전체 pytest: 프로젝트 Python 3.11 가상 환경에서 `236 passed`
+- [x] 앱 import 스모크: `import calibfreehands.app.main`이 `IMPORT_OK`를 출력
+- [x] `compileall -q src tests` 성공적으로 완료
+- [x] `git diff --check` 성공적으로 완료
+- [x] Speed 스테퍼 양 끝/순서와 타임스탬프 시계 연속성을 뷰어/재생 테스트가 다룸
+- [x] HUD 애니메이션 지속 시간, 가장 가까운 네 모서리 목적지, 최종 고정 위치, 유지되는 요청 크기를 오프스크린 Qt 테스트가 다룸
+- [x] 단일/비교 모드 컨트롤, Pin 아이콘 상태, 주석 문구, 벡터 상태 전환을 오프스크린 Qt 테스트가 다룸
+
+### Windows GUI 관찰
+
+- [x] 시작 체크포인트에서 사용자가 보고한 수동 검증: Windows 네이티브 미디어 선택기, 메인 창 첫 사용자 레이아웃, 제공자 A/B/C 수명 및 RAM 동작, 콘솔 청결성.
+
+- [x] 새로 고친 메인 창이 수정된 열 순서, 행 아래 `+ Add`, 처리/설정/출력 계층, 경로/Browse/Collision 행을 표시. 두 번째 설정을 추가하고 Manual Focal을 선택해 활성화된 초점 필드를 확인한 뒤 임시 행을 제거함.
+- [x] 네이티브 Common Item Dialog가 C:를 초기 위치로 정상적으로 열림. D:로 이동해 MP4 하나를 선택하고 대기열에 들어가는 것을 확인했으며, 선택기를 취소하고 다시 열고 다시 취소함. 시험한 단일 파일 경로에서는 `0x80004002` 실패가 나타나지 않음.
+- [x] View Results를 통해 추론 실행 없이 과거 단일 `.cfh`를 열었음. Viewer가 `Manual Focal 1500 px`, 원본 비디오, 2D 오버레이, 3D 스켈레톤, Overlay/Split, 미디어 아이콘, 속도 스테퍼를 표시.
+- [x] 지오메트리 표시 회귀: 단일 및 다중 결과 뷰어가 메시/관절/뼈대 전환을 반복해도 메뉴 동작 체크, 렌더 플래그, GL 항목 표시 여부를 동기화 유지. 자동화 테스트 통과.
+- [x] 네이티브 Windows GUI가 저장된 동일 원본 `.cfh` 결과 3개를 Comparison Viewer에서 열었음. Geometry > Mesh를 토글하자 실제 3D 표시가 스켈레톤에서 MANO 메시로 바뀜.
+- [x] 단일 결과 Viewer에서 속도를 1.0×에서 1.25×로 바꾸고 재생 및 일시정지하며 원본 프레임과 2D/3D 자세가 함께 진행되는 것을 관찰. Pin이 명시적인 On 상태를 표시하고 재생 중 컨트롤을 계속 보이게 함.
+- [x] 단일 결과 HUD를 초기 모서리에서 오른쪽 아래로 드래그. 저장된 `.cfh`는 읽기 전용으로만 열림.
+- [x] 추론 없이 기존 동일 원본 `.cfh` bundle 2개로 두 결과 Viewer를 열었음. Reference와 Manual Focal 표기, 지표 HUD, 결과 색상, 렌더링된 후보 오차 벡터가 보임. 이 스모크는 저장된 bundle에서 Viewer를 직접 생성한 것이며, 메인 창의 다중 파일 결과 선택 흐름은 시험하지 않았음.
+
+### 전체 Windows/사용자 인수를 위해 아직 남은 항목
+
+- [ ] 네이티브 선택기의 다중 파일 선택, 폴더/현재 폴더 선택, C:/D: 전체 매트릭스 반복 사용, 대체/오류 경로 동작
+- [ ] 정확히 그 창 크기에서 여러 행 추가 및 제거를 포함한 1280×800에서의 메인 창 수동 레이아웃 검토
+- [ ] 메인 창에서의 종단 간 다중 파일 선택과, 전체 비교 Results/Reference/Metrics/Detection/Annotations/벡터 반복 상호작용 매트릭스
+- [ ] 네 모서리 각각으로의 수동 HUD 드래그, 크기/배경/불투명도 메뉴 검토, 제한된 뷰포트 복구
+- [ ] 원본 A/B/C 제공자 레지스트리, 작업자, 캐시 바이트, RSS 측정. 전체 닫기/종료 주기 동안의 애플리케이션 콘솔 검토
+- [ ] 원래 피드백 제공자와 두 번째 첫 사용자가 코칭 없이 전체 흐름을 반복
+- [x] 사용자가 이후 새 AnyCalib/WiLoR 추론을 확인함. 이 절의 Viewer 점검은 기존 저장 결과를 사용했음.
+
+
+### Viewer 최종 다듬기 및 HUD 안정화 (2026-11-04)
+
+- [x] 오프스크린 회귀 테스트가 단일 Overlay/Split 스위치, 테마를 따르는 재생 아이콘, 결과/Detection/reference/지표 변경 전반에서 합쳐진 HUD 맞춤, 요청한 Large 크기 유지, 같은 관절 주석 엇갈림 배치를 다룸.
+- [x] Windows 저장 결과 Viewer 검토: 다크 테마에서 프레임/재생 아이콘이 계속 보임. Overlay/Split 스위치를 20회 토글. Large HUD, Results 표시 여부, Detection Numeric/Bar, Key-joint 및 Worst-5 주석이 이전에 보고된 일시적 축소 없이 렌더링됨.
+- [ ] Reference 및 지표 팝업 변경, Hovered/All 주석 모드, 라이트 테마 네이티브 GUI, 제한된 뷰포트 HUD 복구, 1x/2x 재생 성능은 사용자/수동 후속 점검으로 남아 있음.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 원래/두 번째 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Viewer 최종 미세 다듬기 (2026-11-04)
+
+- [x] 단일 Overlay/Split 스위치는 OFF=Overlay, ON=Split을 유지. 간결한 중립 트랙/썸 색상이 라이트/다크 팔레트에 맞춰지고 선택된 모드 라벨이 강조됨.
+- [x] HUD 안정 갱신이 카드/본문/중첩 행 레이아웃을 무효화하고, 레이아웃 활성화, 글꼴 맞춤, 최종 카드 크기 조정, 다시 그리기 전에 지오메트리를 갱신.
+- [x] 포인터 없는 Bar ON/OFF 테스트가 즉각적인 HUD 크기 재배치, 이후 Leave 이벤트에서 변화 없음, 지오메트리 드리프트 없는 열 번의 반복 토글 주기를 검증.
+- [x] 스위치 모드/테마 표현 및 Detection Bar 재배치에 대한 집중 뷰어 회귀 테스트 통과.
+- [x] Windows 다크 테마 스위치 스크린샷에서 중립 트랙과 고대비 썸을 시각적으로 확인.
+- [x] 저장된 `.cfh` 결과 3개로 Windows Qt 런타임 스모크: Detection Bar ON에서 HUD 높이 316 px 측정. OFF는 포인터 이동 없이 즉시 268 px로 측정. 이후 Leave 이벤트에서도 268 px 유지. 추론은 실행되지 않음.
+- [ ] 라이트 테마 스위치 시각 검토가 남아 있음.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Phase 1.1 GT 용어 및 Pin 대비 (2026-11-05)
+
+- [x] 사용자에게 보이는 지표 툴팁이 모순되는 ground-truth 면책 문구 없이 `Camera-space differences from the selected GT.`라고 표시.
+- [x] 지표 메뉴가 내부 `Reference Accuracy` 카테고리를 `GT Differences`로 표시. 지표 레지스트리 ID/카테고리와 내보내기 필드 이름은 변경되지 않음.
+- [x] 내보내기 대화상자 제목은 `Export GT differences`. 회귀 커버리지가 대화상자 제목과 기존 reference/candidate 결과 ID 필드를 검증.
+- [x] Pin은 26x26 px, 기존 OFF 표현, `#33FF33` ON 배경/테두리를 유지. 활성 핀 실루엣은 두 팔레트 모두에서 `#111111`. 오프스크린 샘플링으로 최소 4.5:1 대비를 검증.
+- [x] 저장된 `.cfh` bundle로 한 네이티브 Windows Viewer 스모크에서 GT 우선 HUD, `Differences` / `GT Differences` 문구, Pin OFF, 녹색 활성 배경 위의 어두운 Pin 아이콘을 시각적으로 확인.
+- [x] 대상 회귀 선택: 3개 통과. 전체 pytest: 250개 통과. 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] 이 체크포인트에서 Phase 2 격자/카메라 구현은 진행 중. 새 추론은 이후 사용자가 확인함.
+
+
+## 최종 툴바 단순화 (2026-11-04)
+
+- [x] 보이는 Overlay/Split 라벨을 고정된 `Layout` 라벨로 교체. 스위치는 OFF=Overlay, ON=Split을 유지하고 현재 모드는 툴팁과 접근성 설명에 표시.
+- [x] Pin을 모드 스위치 옆의 28x28 아이콘 전용 컨트롤로 이동. 팔레트를 따르는 OFF/ON 표현, hover/pressed 피드백, 포커스, 툴팁, 접근성 상태, Space 토글을 테스트로 다룸.
+- [x] 오프스크린 툴바 지오메트리에서 Layout, 스위치, Pin이 Results 앞의 간결한 하나의 그룹임을 확인. 회귀 테스트가 Pin이 기존 자동 숨김 동작을 유지함을 확인.
+- [x] 집중 뷰어 테스트: 4개 통과. 전체 pytest: 243개 통과.
+- [ ] Pin의 다크/라이트 상태, 툴바 구성, 자동 숨김, 키보드 동작에 대한 네이티브 Windows GUI 검토가 대기 중. 데스크톱이 현재 Windows 잠금 화면이라 사용자의 세션을 잠금 해제하지 않으면 실행 중인 앱을 시각적으로 검사할 수 없음.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Phase 2 고정 지표 작업 공간 및 공유 카메라 (2026-11-05)
+
+- [x] 오프스크린 테스트가 고정 작업 공간 경계, 평면, 축 범위, 라벨 값/위치, Grid/Axis 표시 여부, 지오메트리와 무관한 기본 카메라 프레이밍을 검증.
+- [x] 오프스크린 테스트가 Fit All이 현재 보이는 유한 지오메트리를 사용하고, 지표 reference와 정규 keypoint/MANO 배열을 변경하지 않으며, 지오메트리가 비어 있으면 카메라를 바꾸지 않음을 검증.
+- [x] 오프스크린 비교 테스트가 Overlay/Split과 표시 중인 Split 뷰 전반의 공유 카메라, 모드 전환 시 자세 유지, 분리된 뷰 카메라 연동, 맞춤 후 고정된 reference 지오메트리를 검증.
+- [x] Windows 네이티브 읽기 전용 스모크가 저장된 동일 원본 `.cfh` 결과 3개를 열었음. 기본 프레이밍에서 15000 px 예측이 고정 작업 공간 밖으로 확장되는 동안에도 작업 공간은 계속 보임.
+- [x] Viewer/comparison 테스트: 81개 통과. 전체 pytest: 255개 통과. 시각화 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] Fit All/Reset의 네이티브 메뉴 상호작용과 사용자 첫 사용자 재실행이 대기 중. 이 단계에서는 새 추론을 실행하지 않음.
+
+
+## View/Pin 최종 미세 다듬기 (2026-11-04)
+
+- [x] 보이는 그룹 라벨을 `View`로 이름 변경. 스위치의 접근성 이름은 `View mode`이고, 설명은 Overlay/Split 뷰를 설명하며, 툴팁은 `View: Overlay` 또는 `View: Split`을 표시.
+- [x] Pin은 26x26 체크 가능한 커스텀 벡터 컨트롤. OFF는 회색 면과 차분한 핀을 유지하고 ON은 차분한 녹색 면과 흰색 핀을 사용.
+- [x] 오프스크린 다크/라이트 단언이 OFF/ON 배경, 테두리, 아이콘 색상을 다룸. 테스트가 버튼 클릭, 키보드 Space, 접근성 이름, 툴바 순서/간격, 자동 숨김 pin 동작, 전역 Space 재생을 다룸.
+- [ ] 다크/라이트 네이티브 Windows 시각 및 상호작용 검토가 대기 중. 데스크톱이 Windows 잠금 화면이라 앱을 검사하려면 사용자의 세션을 잠금 해제해야 함.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 원래/두 번째 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Pin 크기 및 활성 색상 개선 (2026-11-04)
+
+- [x] 커스텀 Pin 컨트롤을 28x28에서 26x26 px로 줄이고 벡터 아이콘도 비례해 축소.
+- [x] 오프스크린 다크/라이트 렌더링으로 회색 OFF 상태, 녹색 `#5B7925` ON 배경, 최소 4.5:1 대비의 흰색 ON 아이콘, 눈에 보이는 버튼 테두리를 확인.
+- [x] 전체 pytest: 244개 통과. 앱 import, compileall, `git diff --check` 통과.
+- [ ] 이 색상/크기 조정에 대한 네이티브 Windows 시각 검토는 반복되지 않았음.
+
+
+## Pin 활성 색상 대비 개선 (2026-11-04)
+
+- [x] 지나치게 밝은 라임색을 차분한 녹색 `#5B7925`로 교체. 흰색 핀과 더 어두운 녹색 테두리는 유지.
+- [x] 활성 아이콘/배경 대비 단언이 오프스크린 다크 및 라이트 팔레트 경우에서 최소 4.5:1을 검증.
+- [ ] 수정된 활성 색상에 대한 네이티브 Windows 시각 검토가 대기 중.
+
+
+## Phase 1 GT 및 신뢰도 Viewer UX (2026-11-05)
+
+- [x] 사용자에게 보이는 비교 기준선은 `GT`로 표기. 내부 reference 식별자, 저장된 결과 메타데이터, 지표/내보내기 스키마는 변경되지 않음.
+- [x] 고유한 checkerboard reference가 기본 GT로 유지됨. 그렇지 않으면 기존 저장 ID 및 대체 선택 동작을 유지.
+- [x] GT는 `#33FF33`을 사용. HUD는 Split 패널을 재정렬하지 않고 GT를 먼저 표시. GT를 바꾸면 결과 색상, 지표, 주석, HUD 표현이 갱신됨.
+- [x] 후보 기본 색상은 실제 GT 표시 색상과 분리 유지. 사용자 지정 후보 색상은 GT 변경 후 복원됨. 관절과 메시는 결과 식별 색상을 사용하고 뼈대는 색조를 80% 강도로 유지.
+- [x] 신뢰도 색상 모드를 제거. 신뢰도 불투명도, 숫자 값, 막대는 기본적으로 꺼져 있고, 요청 시에만 신뢰도가 알파에 영향을 줌. 툴팁은 저장된 YOLO 손 검출기 박스 신뢰도임을 밝힘.
+- [x] 비교 컨트롤이 `Visible (n/n)`과 `Differences`를 사용. 프로토콜 대기 중이거나 현재 사용할 수 없는 지표는 생략되고 GT가 바뀌면 가용성을 다시 구성. 오차 벡터는 구현은 되어 있지만 일반 툴바에는 없음.
+- [x] Pin은 26x26 px, 꺼짐일 때 회색, 켜짐일 때 흰색 아이콘과 `#33FF33`을 사용. 오프스크린 샘플링에서 흰색-녹색 대비는 약 1.36:1. 요청된 아이콘 색상을 유지했으며, 네이티브 스크린샷 검토에서도 이 밝기에서는 흰색 핀을 구별하기 어려웠음.
+- [x] 오프스크린 Qt 회귀 커버리지: A→B→C GT 변경, 후보 색상 복원, 주석 및 지표 갱신, 관절/뼈대/메시 식별 색상, 신뢰도 알파, 지표 가용성 정리, 툴바 라벨, 숨겨진 벡터, 기존 Pin 동작.
+- [x] 기존 동일 원본 `2_screw` `.cfh` 파일 3개(Manual Focal 1655, 2500, 15000 px)로 한 네이티브 Windows 스모크에서 GT HUD 순서 및 선택, 이전 색상 복원, 갱신된 비교 값, Confidence 불투명도/숫자 컨트롤, Overlay/Split 뷰를 확인. 추론은 실행되지 않았고 저장된 파일은 읽기 전용으로 열었음.
+- [x] 집중 비교 뷰어 테스트: 59개 통과. 전체 pytest: 249개 통과. 애플리케이션 import, compileall, `pip check`, `git diff --check` 통과.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Viewer 컨트롤 스타일 최종 정리 (2026-11-04)
+
+- [x] 커스텀 체크 가능 QAbstractButton 모드 스위치는 42x22 장치 독립 픽셀이며, 중립적인 둥근 트랙과 원형의 흰색에 가까운 썸을 사용하고, 120 ms 동안 애니메이션되며, 강한 키보드 포커스/접근성을 유지.
+- [x] Overlay/Split 라벨은 같은 팔레트 전경색을 공유하고 선택된 모드는 글꼴 두께로만 표시. 라이트/다크 팔레트 렌더링과 썸 이동은 오프스크린 이미지 단언으로 다룸.
+- [x] Speed 라벨, 감소, 고정 너비 값, 증가가 고정 크기와 간결한 간격으로 묶임. 재생 그룹은 별도이며 늘어나는 공간은 두 그룹 뒤에 옴.
+- [x] 오프스크린 지오메트리 및 재생 테스트가 1280×720에서 통과. 속도 값 너비가 가장 넓은 프리셋을 수용하며 화살표가 움직이지 않음.
+- [x] 1280×720의 Windows 저장 결과 비교 Viewer를 검사: 스위치가 Overlay/Split을 토글. 속도 컨트롤이 잘림이나 큰 간격 없이 제자리에서 0.75x와 1.25x를 표시.
+- [ ] 라이트 테마 네이티브 Windows 시각 검토가 대기 중. 팔레트 렌더링은 오프스크린에서 다룸.
+- [x] 새 AnyCalib/WiLoR 추론은 이후 사용자가 확인함.
+- [ ] 원래/두 번째 첫 사용자 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Phase 2.1 전체 비디오 GT 손 프레이밍 (2026-11-06)
+
+- [x] 전체 비디오 프레이밍은 선택한 GT의 검출된 유한 손목 중앙값을 사용. 검출된 유한 관절은 문서화된 대체 경로와 견고한 2.5–97.5 백분위 범위, 최소 카메라 반경을 제공.
+- [x] 과거 Phase 2.1 검증: GT 변경은 카메라를 움직이지 않고 프레이밍을 캐시했음. 이 카메라 정책은 아래 Phase D.1 Stabilization으로 대체됨. 프레임 변경과 재생은 여전히 카메라를 다시 계산하거나 다시 중앙에 맞추지 않음.
+- [x] 단일 결과 및 비교 뷰어가 Hand View, 고정 Metric Overview, Fit All을 제공. Overlay와 Split이 선택한 GT 프레이밍을 공유. Front/Side/Top은 현재 카메라 중심과 거리를 유지.
+- [x] 오프스크린 읽기 전용 스모크가 기존 동일 원본 `.cfh` 결과 3개(Manual Focal 1655, 2500, 15000 px)를 열고, 선택한 GT Hand View와 프레임 이동 안정성을 확인한 뒤 Metric Overview/Hand View를 복원. 추론은 실행되지 않았고 결과 파일은 수정되지 않음.
+- [x] Viewer/comparison 테스트: 86개 통과. 전체 pytest: 260개 통과. 애플리케이션 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] Computer Use 네이티브 파이프를 사용할 수 없어 네이티브 Windows 시각/메뉴 상호작용 검토가 대기 중. 첫 사용자 추론 재실행은 사용자가 날짜를 정할 때까지 대기 중.
+
+
+## Phase A Viewer 메뉴 및 HUD 정리 (2026-11-07)
+
+- [x] 툴바 라벨은 `Error Types`, `Confidence Display`, `Annotations`, `HUD`, `More`. 지표 ID, 가용성, 공식, 신뢰도 옵션/출처, 지표 카테고리는 변경되지 않음.
+- [x] 주석 메뉴 순서는 All joints, Hovered joint, Key joints, Worst 5, Off, 구분선, Label. 기본값은 Off 유지. HUD 메뉴 순서는 HUD opacity, Size, Background.
+- [x] HUD는 체크 가능한 분할 버튼. 본체는 실제 패널 숨김/표시를 수행하고 화살표는 설정을 엶. 표시 여부는 Overlay/Split 간 동기화됨. 고정점, 크기, 불투명도, 배경은 토글 후에도 유지됨.
+- [x] Auto-hide controls while playing 설정을 제거. Pin이 유일한 정책 스위치. Pin OFF에서의 재생은 기존 지연 후 자동 숨김 가능, Pin ON은 컨트롤을 복원/유지하고, 재생 중지 시 컨트롤이 표시됨.
+- [x] More 메뉴 동작은 Playback Stats. 기존 원본 FPS, 프레임 갱신 FPS, 속도, 건너뛴 프레임 표시 및 토글 동작은 유지.
+- [x] 집중 비교 뷰어 테스트: 68개 통과. 전체 pytest: 263개 통과. 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] 네이티브 Windows 시각 스모크를 사용할 수 없었음: Computer Use가 네이티브 파이프에 연결할 수 없다고 보고함.
+
+
+## Phase A.1 HUD 메뉴 행 높이 다듬기 (2026-11-07)
+
+- [x] 표시된 `Background` 하위 메뉴 행의 지오메트리(QMenu polish/adjustSize 이후)에서 커스텀 opacity QWidgetAction 크기를 결정. 고정 픽셀 추측 대신 활성 Qt 스타일의 실제 행 높이를 사용.
+- [x] 세로 레이아웃 여백을 제거하고 opacity 라벨과 슬라이더를 세로 중앙 정렬. 기존 8 px 왼쪽 패딩과 100 px 슬라이더 너비는 유지.
+- [x] 오프스크린 레이아웃 테스트가 다크/라이트 팔레트에서 Fusion, Windows, Windows Vista, Windows 11 스타일에 대해 opacity/Size/Background 행 높이(1 px 허용 오차), 슬라이더와 라벨 중심(1 px), 메뉴 너비(최대 280 px)를 비교. 모두 통과.
+- [x] HUD 슬라이더는 20-100 범위이며 기본값 100이고 숨겨진 상태에서도 불투명도를 갱신. 표현 설정은 HUD 표시 여부와 Overlay/Split 변경 전반에서 유지됨.
+- [x] 집중 비교 뷰어 테스트: 72개 통과. 전체 pytest: 267개 통과. 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] 네이티브 Windows 시각 스모크를 여전히 사용할 수 없음: 문서화된 2초 재시도 이후를 포함해 Computer Use 네이티브 파이프 연결이 두 번 실패.
+
+## Phase C 물리 / 손 3D 공간 (2026-11-07)
+
+- [x] 오프스크린 테스트가 고정 Physical 경계, 양의 표시 Y 방향 및 라벨, 변경되지 않은 원시 배열, 견고한 전체 비디오 Hand 경계, 지오메트리 누락 대체, 적응형 간격, `.cfh` 단일 결과/비교 동기화를 다룸.
+- [x] 오프스크린 비교 테스트가 독립적인 Labels 표시 여부, 모드/GT 변경 중 프레임 및 카메라 유지, 분리된 작업 공간 전파, 서로 다른 Focus GT / Space Overview / Fit All 동작을 다룸.
+- [x] 기존 동일 원본 저장 결과는 `D:\hand-demo\samples` 아래에서 읽기 전용으로 계속 사용 가능(Manual Focal 1655/2500/15000 px 및 Original 결과 포함).
+- [ ] 네이티브 Windows 시각 인수 및 수동 재생 점검이 대기 중. 오프스크린 테스트는 시각 인수를 확립하지 않음.
+
+## Phase C.1A 작업 공간 지오메트리 및 컨트롤 안정화 (2026-11-07)
+
+- [x] 오프스크린 뷰어 테스트가 공유되는 중앙 정렬 정육면체, 같은 길이의 평면/축, 지표 눈금 배치, 0 형식, 견고한 Hand 경계, Physical 대체, 반복 모드 변경 전반의 오래된 라벨 정리를 검증.
+- [x] 비교 테스트가 접근 가능한 Labels 스위치, 팔레트를 따르는 간결한 기본 컨트롤 스트립, 툴바 순서, 변경되지 않은 프레임/카메라 동작을 검증. 분리된 뷰는 Labels 상태를 상속.
+- [x] Viewer/comparison 테스트 모듈: 100개 통과. 전체 pytest 스위트: 281개 통과.
+- [ ] 네이티브 Windows 시각 인수 및 수동 재생 검토가 대기 중. 오프스크린 테스트에서 네이티브 시각 주장은 하지 않음.
+
+## Phase C.1A 수정 단계: 작업 공간 배치 및 Space 중심 (2026-11-07)
+
+- [x] Physical 볼륨 중심 (0, 0, 1 m)과 좌표 원점 (0, 0, 0)을 구분하도록 회귀 커버리지를 갱신. Physical XY/XZ/YZ 평면이 전역 좌표 평면에 있고 Physical 축이 원점을 지나는지 검증.
+- [x] Hand 평면/축이 선택한 GT 정육면체 중심에 유지되고, Physical↔Hand가 카메라 중심만 갱신하며 Overlay/Split 전반에서 거리, 방위각, 고도, 현재 프레임, 활성 재생 타이머를 유지함을 검증.
+- [x] 기본 컨트롤 컨테이너가 불투명 배경을 자동으로 채우지 않음을 검증. 스위치와 툴바 동작은 계속 테스트에 포함.
+- [x] 집중 viewer/comparison 모듈: 100개 통과. 전체 pytest: 281개 통과. 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] 네이티브 Windows 시각 검토 및 재생 점검이 대기 중. 이전 네이티브 검토에서 잘못된 Physical 평면 배치가 확인되었으며 인수로 계산하지 않음.
+
+## Phase C 최종 카메라, 대비, GT 전환 (2026-11-07)
+
+- [x] 오프스크린 회귀 테스트가 Overlay/Split에서의 서로 다른 Physical/Hand 카메라 자세와 복원, 결정적인 방향 각도, Focus GT 및 Space Overview를 통한 Fit All 복구를 검증.
+- [x] 오프스크린 테스트가 뷰포트 크롬의 밝은 전경 스타일, 순서가 있는 방향성 지표 쌍 재사용, 일관된 즉시 GT 패널 갱신 한 번, 비동기 대용량 작업 계산, 오래된 결과 거부를 검증.
+- [x] 재생/프레임 보존과 정규 결과 불변성은 기존 Viewer 스위트로 계속 다룸.
+- [x] Viewer/comparison 테스트: 108개 통과. 전체 pytest: 289개 통과. 최종 소스 변경 후 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [x] 읽기 전용 `2_screw` 세트(`.cfh` 결과 4개, 364 프레임): 이전의 캐시되지 않은 GT 변경은 총 0.880초(지표 비교 0.831초) 걸렸고, 반복된 캐시되지 않은 reference 전환은 0.871초 걸림. 갱신된 측정: 캐시되지 않은 선택 핸들러가 0.031초에 반환, 백그라운드 지표 작업이 0.902초 걸려 총 0.942초에 완료, 캐시된 GT로 전환하는 데 0.053초. 초기 Viewer 로드는 1.374초.
+- [ ] 카메라 프리셋/space 복원, 라이트/다크 크롬, 재생 중 GT 변경, 눈에 띄는 재생 건너뛰기에 대한 네이티브 Windows 시각 검토가 대기 중. Computer Use 네이티브 파이프를 사용할 수 없어 수동 인수는 주장하지 않음.
+
+## Phase D.1 통합 패널 순서 기반
+
+- [x] 변경 전 기준선: Viewer/comparison 108개 통과. 전체 스위트 289개 통과.
+- [x] 회귀 테스트가 안정적인 패널 ID, 초기 GT 우선순위와 사용자 지정 순서 우선, HUD 행 지오메트리를 이용한 마우스 HUD 삽입, Split 패널 드래그, Source Media 처음/중간/마지막, Overlay 교체, 프레임/재생/카메라/제공자/결과 배열 보존을 다룸.
+- [x] 집중 Viewer/comparison 스위트: 120개 통과. 비교 뷰어 스위트: 96개 통과.
+- [x] 전체 pytest 스위트: 301개 통과. 애플리케이션 import가 `IMPORT_OK`를 출력. `compileall`과 `pip check` 통과.
+- [x] 최종 문서 및 테스트 갱신 후 `git diff --check` 통과.
+- [ ] 네이티브 Windows D.1 상호작용 검토가 대기 중. 오프스크린 테스트로부터 네이티브 인수를 추론하지 않음.
+- [ ] D.2 개별 Detach/Reattach와 D.3 분리 상태 동기화/Source Media 종횡비 작업은 보류.
+
+Phase C Final의 네이티브 Windows 테스트와 인수는 사용자가 완료했다고 보고했습니다. 이는 사용자가 보고한 인수이며, Codex가 네이티브 점검을 독립적으로 수행했다는 주장이 아닙니다.
+
+### Phase D.1 수정 단계: 패널 상호작용 및 적응형 레이아웃
+
+- [x] 헤더 없는 표면, Overlay 교체와 상태/슬롯 크기 보존, 원본 및 GL 콘텐츠에서의 Split Shift 드래그, 수정자 없는 일반 드래그, 대상 피드백, Escape/바깥 클릭 취소, HUD 삽입 표시 정리, 가시성에 따른 5개에서 1개로의 패널 재배치, 복원, 크기 조절에 대한 오프스크린 회귀 커버리지 추가.
+- [x] 집중 비교 Viewer 스위트: 106개 통과. 전체 pytest 스위트: 311개 통과.
+- [x] 애플리케이션 import가 `IMPORT_OK`를 출력. `compileall`과 `pip check` 통과. `git diff --check` 통과.
+- [ ] 네이티브 Windows 상호작용/시각 검토가 대기 중. 오프스크린 커버리지는 사용자 인수로 계산되지 않음.
+
+### Phase D.1 렌더링 회귀 수정 및 UI 안정화 (2026-11-07)
+
+- [x] 기존 `2_screw` `.cfh` 결과 4개로 네이티브 Windows 실패를 재현: 부모 없는 GL 표면이 격자에 삽입되기 전에 표시될 때 `_sync_split_layout`에서 Split viewer 생성 중 GL 그리기 오류 발생.
+- [x] 수명 주기 원인 확인: 부모 없는 표면을 표시하면 `QOpenGLWidget`이 임시 최상위 컨텍스트에 노출되고, 이후 Viewer로 부모를 바꾸면서 컨텍스트/FBO 소유권이 바뀜. 프로세스 전역 pyqtgraph 셰이더 캐시는 수정 단계에서 초기화되지 않았고 트리거로 독립적으로 식별되지도 않았음. 이것이 컨텍스트 교체를 위험하게 만들기는 하므로, 셰이더 몽키패치 없이 위젯 소유권/수명을 안정화하는 방식으로 수정.
+- [x] 네이티브 실제 컨텍스트 회귀 테스트가 프레임버퍼에 렌더링된 픽셀이 있고, GL 오류가 없으며, 표시/순서/크기/모드/교체 변경 전반에서 컨텍스트 식별자가 유지됨을 검증. `QT_QPA_PLATFORM=windows`: 1개 통과.
+- [x] 저장된 4개 결과 `.cfh` 세트로 한 네이티브 직접 Qt 실행이 단일 결과 및 비교 뷰, Overlay/Split, Shift 드래그, 표시/재배치, 반복 교체, 크기 조절, Physical/Hand, GT, 탐색/재생/일시정지, 카메라 프리셋, 메시, Detach All을 조작. 유효한 GL 프레임버퍼 16개를 캡처. GL 오류 0건, pyqtgraph 그리기 경고 0건.
+- [x] Detach All 회귀 확인: 분리된 GL 뷰가 렌더링 가능한 지오메트리를 받고 유효한 프레임버퍼를 생성.
+- [x] Overlay 구분선은 논리 4 px. 팔레트를 따르는 그려진 양방향 화살표가 28×28 px로 그 위에 겹침. 반복 교체가 슬롯 너비와 상호작용 상태를 보존하며, 일반 splitter 크기 조절은 계속 활성화됨.
+- [x] 집중 비교 viewer 스위트: 108개 통과, 1개 건너뜀(네이티브 OpenGL 케이스는 오프스크린에서만 건너뜀. Windows 플랫폼에서 별도 실행되어 통과).
+- [x] 전체 pytest 스위트: 313개 통과, 1개 건너뜀. 앱 import, compileall, `pip check`, `git diff --check` 통과.
+- [ ] Computer Use 네이티브 파이프를 사용할 수 없었음. 네이티브 Qt/창/프레임버퍼 검증은 직접 수행했으나 사람의 시각 인수는 주장하지 않음. 사용자 확인 전까지 Phase D.1은 미승인 상태.
+- [ ] D.2 개별 Detach/Reattach, D.3 분리 동기화/종횡비, Phase E HUD 다듬기/애니메이션, Phase F/G, 릴리스 패키징은 보류.
+
+### Phase D.1 최종 수정: 적응형 격자 및 Overlay 구분선 UX (2026-11-07)
+
+- [x] 시작 기준선: 브랜치 `CalibFreeHands`, HEAD/origin `090453291c4822e341ad9b7110c0635e32b4ebd2`, 깨끗한 트리. 전체 스위트 313개 통과, 1개 건너뜀.
+- [x] 격자 회귀 테스트가 1280×720에서 실제 `QGridLayout` 행/열 배치를 단언: 5→3×2, 4→2×2, 3→2×2, 2→2×1, 1→1×1. 표시 패널 5개에 가로/세로 스크롤바가 없고 340×260 최소 패널 크기를 유지.
+- [x] 결과 12개 격자 테스트가 좁은 세로 및 더 넓은 가로 크기 조절, 행 우선 배치, 스크롤 가능한 최소 크기 동작, 숨겨진 결과 재정렬/복원, 지속되는 패널 위젯 식별자를 다룸.
+- [x] Splitter 상호작용 테스트가 왼쪽 클릭 무동작, 실제 왼쪽 드래그 크기 조절, 오른쪽 클릭 `Swap` 메뉴, 선택 없이 닫기, 반복 메뉴 교체, 안정적인 패널 식별자/너비/상태, 8 px 핸들, 가로 크기 조절 커서, 팔레트에 따른 점 세 개 그립 렌더링을 조작.
+- [x] 네이티브 Windows(`QT_QPA_PLATFORM=windows`) OpenGL 회귀 테스트: 1개 통과. 저장된 `2_screw` `.cfh` bundle 4개로 한 네이티브 직접 실행이 Overlay와 Split, 5패널 3×2 배치, 오른쪽 클릭 교체, 표시 재배치, 크기 조절, 재생/카메라, 기존 Detach All을 확인. GL 프레임버퍼 검사 통과. GL 오류=0, pyqtgraph 그리기 경고=0.
+- [x] 집중 비교 Viewer 스위트: 109개 통과, 1개 건너뜀. 전체 pytest 스위트: 314개 통과, 1개 건너뜀. 애플리케이션 import, compileall, `pip check` 통과.
+- [ ] 사용자가 앞선 렌더링 복구를 확인했음. 이 최종 레이아웃/구분선 단계는 여전히 사용자 검토를 기다리며, 최종 Phase D.1 승인은 주장하지 않음.
+- [ ] Phase D.2 독립 Source/3D 창과 개별 Detach/Reattach는 보류. D.3 분리 상태 동기화 및 Source Media 종횡비, Phase E HUD/애니메이션 다듬기, Phase F/G, 릴리스 패키징도 보류.
+
+### Phase D.1 최종 UI 수정: Overlay Splitter 그립 (2026-11-09)
+
+- [x] 실제 8 px 핸들에서 약한 그립 가시성을 재현: 반지름 1 px 원이 낮은 대비의 `Mid` 색상을 사용했고, 기본 네이티브 핸들 그리기도 그 아래에 있었음.
+- [x] 픽셀 단위 그립 테스트가 서로 구별되는 고대비 점 묶음 세 개, 같은 논리 간격, 분명한 간격, 라이트/다크 팔레트, 100%, 125%, 150%, 200% 장치 픽셀 비율을 확인.
+- [x] 네이티브 Windows Qt 테스트가 실제 핸들 잡기, 오른쪽 클릭 Swap, 왼쪽 드래그 크기 조절, 반복 교체, 보존된 너비/상태, OpenGL 렌더링을 조작: 3개 통과.
+- [x] 집중 Viewer 스위트: 110개 통과, 1개 건너뜀. 전체 pytest: 315개 통과, 1개 건너뜀. 앱 import, compileall, `pip check` 통과.
+- [ ] 점이 시각적으로 분명하다는 최종 사용자 확인이 대기 중. Phase D.1 승인은 추론하지 않음.
+
+### Phase D.1 Stabilization: GT 카메라 포커스 및 크기 조절 중 재생 (2026-11-09)
+
+- [x] 대체된 Phase C/2.1의 “GT 변경 시 카메라를 그대로 둠” 동작을 교체. 회귀 테스트가 Physical과 Hand에서 새 GT의 전체 비디오 대상/거리, Space별 방위각/고도 유지, 드리프트 없는 A→B→A 반복 변경, 잘못된 지오메트리의 유한 대체, 대기 중인 rebase 상태 없음을 검증.
+- [x] 테스트가 Overlay, Split, 기존 분리 뷰 전반의 카메라 동기화를 다룸. 재생 중 GT 변경 시 프레임, 활성 타이머, 색상 의미, 사용자 패널 순서를 유지. Physical 작업 공간 경계는 고정되고 Hand 경계는 선택한 GT를 따름.
+- [x] 결정적인 크기 조절/재생 테스트가 반복되는 splitter 크기 조절 동안 요청, 표시, Source Media, Overlay 3D 프레임 ID가 계속 같음을 검증.
+- [x] Source Media paint가 바뀌지 않은 캐시된 원본 프레임에 대해 소유한 `QImage`를 더 이상 다시 만들지 않음. 회귀 테스트가 다시 그리는 동안 QImage 캐시 키가 안정적임을 검증.
+- [x] 네이티브 Windows Qt 하네스가 저장된 `2_screw` `.cfh` 결과 4개(364 프레임, 추론 없음)를 사용. 상주하는 61프레임 디코딩 창 덕분에 동등한 2초, 1x 재생 실행이 가능. 이전의 paint당 복사 동작과 이미지 재사용을 비교했을 때 크기 조절 실행의 Source Media paint 평균/최대는 2.614/3.216 ms 대 1.600/1.821 ms, 원본 paint 횟수는 77 대 81, GL paint 횟수는 117 대 122, 두 경우 모두 Source/3D가 프레임 59에서 종료. 두 크기 조절 실행 모두에서 건너뛴 재생 프레임 없음.
+- [x] 같은 크기 조절 하네스에서 GL 크기 조절 이벤트 43 대 44회가 측정됨. 10 ms 이벤트 타이머 간격은 평균 22.90 ms(최대 33.68 ms) 대 21.92 ms(최대 29.66 ms). 재생은 프레임 동기화를 유지. 이는 남아 있는 레이아웃/GL 다시 그리기 비용을 보여 주며, 눈에 보이는 모든 끊김이 제거되었음을 확립하지는 않음. 일반 재생 간격은 이전 paint 경로에서 평균 11.45 ms(최대 22.67 ms), 이미지 재사용에서 평균 11.43 ms(최대 26.44 ms).
+- [x] 별도의 2초 캐시 창 실행 중 네이티브 GL paint 프로파일링에서 크기 조절 없이는 paint 60회, 평균 3.710 ms / 최대 5.450 ms, 크기 조절 중에는 paint 110회, 4.071 ms / 7.147 ms가 측정됨. 크기 조절 실행은 시계 프레임 2개를 건너뛰었으나 표시된 Source/Overlay 프레임은 정렬 상태였음. 이는 추가 GL 다시 그리기 작업이 여전히 존재함을 확인함.
+- [x] 네이티브 QtTest 핸들 드래그 실행이 재생이 활성인 동안 splitter 이동 이벤트 120개를 전달. 샘플링 내내 Source Media와 Overlay가 같은 프레임을 표시. 실행은 약 3.9초 지속되어 미리 로드된 61프레임 디코더 창을 넘어 진행되었으므로, 이후의 디코드 경합과 QtTest 이벤트 주입 때문에 건너뛴 프레임 수는 전후 성능 비교에 적합하지 않음.
+- [ ] 네이티브 자동화 근거에는 반복되는 splitter 크기 변경과 QtTest 핸들 드래그 이벤트가 모두 포함됨. 사용자의 수동 연속 재생 검토와 체감 부드러움 확인은 대기 중. 사용자 인수는 주장하지 않음.
+
+### Phase D.1 Camera Center Fix (2026-11-09)
+
+- [x] 합성 GT 결과가 견고한 손목 프레이밍 대상과 최종 Hand 작업 공간의 렌더링된 축 교차점을 일부러 분리. 테스트가 Physical은 전자를, Hand는 후자를 사용함을 검증.
+- [x] 테스트가 최종 표시 공간 작업 공간 모서리, GL 뷰 FOV, 뷰포트 종횡비에서 Hand 카메라 거리를 유도하고, 렌더링된 세 축 선분이 카메라 중심에서 만나는지 검증.
+- [x] 테스트가 GT 변경이 독립적인 두 Space 정책을 모두 갱신하고, 각 방향을 유지하며, GT가 바뀌지 않았을 때 사용자 지정 자세를 복원하고, 유한 대체 동작을 유지하며, Overlay/Split/분리 및 단일 결과 뷰를 동기화함을 검증.
+- [x] 이 단계에서는 미디어, 재생, 디코더, splitter, 파이프라인, 정규 결과, 추론 코드를 변경하지 않음.
+- [x] 네이티브 Windows OpenGL 스모크 테스트 `test_split_reflow_keeps_native_gl_contexts_and_paints_frames` 통과. 네이티브 Qt 하네스가 저장된 `2_screw__*.cfh` 결과 4개(15000, 1655, 2500, Original)를 모두 추론 없이 로드. 각각에서 Physical과 Hand 중심이 별도 정책과 일치하고, 거리가 유한/양수이며, 독립적인 방향이 전환 후에도 유지되고, Overlay/Split Hand 축이 카메라 중심에서 만남. 사용자 시각 확인은 대기 중.
+- [ ] Overlay splitter 크기 조절 중 재생 끊김은 별도 작업으로 남아 있음.
+
+### Phase D.1 재생 중 크기 조절 및 HUD 삽입 표시 수정 (2026-11-09)
+
+- [x] 재생 타이머가 활성일 때만 재생 중 드래그 갱신을 30 Hz로 합치고 놓을 때 최종 포인터 위치를 적용. 일시정지 중 드래그는 제한되지 않음. 네이티브 Qt 회귀가 타이머 연속성, 동기화된 원본/3D 프레임, 변경 없는 카메라/GT, 웜 캐시의 경우 디코더 미스 없음을 검증.
+- [x] HUD 표시/드롭 지오메트리는 이제 헤더 위치가 아니라 렌더링된 결과 그룹 컨테이너에서 유도. 오프스크린 커버리지에는 높이가 다른 그룹, 다양한 HUD 크기, 처음/중간/마지막 슬롯, 숨겨진 행, 드래그 중 크기 조절, 갱신, 취소, 순서 보존이 포함됨.
+- [x] 동일 조건 네이티브 웜 캐시 1.6초 드래그 벤치마크: 대조군 대 합친 경우의 이벤트 루프 5 ms 프로브 평균/p95/최대는 15.45/21.57/24.24 대 11.46/18.19/22.34 ms. 재생 타이머 평균/p95/최대는 20.09/31.01/33.96 대 17.32/25.67/30.80 ms. GL paint 131 대 85회, GL 크기 조절 82 대 31회, 건너뛴 프레임 0 대 0. paint당 GL 그리기 시간은 약 3.5 ms로 유지되어, 중복된 크기 조절/다시 그리기 작업 감소가 웜 캐시의 이점임을 뒷받침.
+- [x] 크기 조절 및 카메라 경로에 대해 네이티브 Windows OpenGL 스모크 커버리지를 실행. 네이티브 핸들 드래그 테스트가 통과하며 추론이나 `.cfh` 다시 로드는 일어나지 않음.
+- [x] 콜드 캐시 조사: 앞서 보였던 프레임 0 정지는 일반적인 네이티브 Qt 이벤트 루프로는 재현되지 않음. 이전의 정지 관찰은 반복적인 Python 쪽 `QTest.qWait()`/`processEvents()` 폴링을 사용했으며, 이것이 해당 하네스에서 작업자를 굶겼고 제품 교착 상태의 증거가 아님. 이는 위의 최초 미해결 관찰을 대체함.
+- [x] 결정적인 새 제공자 회귀가 동기화 이벤트로 프레임 0을 막고, 디코딩이 대기 중인 동안 대상을 프레임 2로 바꾼 뒤 프레임 0을 해제. 오래된 완료는 무시되고, 프레임 2가 결국 Source Media와 Overlay 3D에 표시되며, 제공자는 요청된 두 프레임만 정확히 디코딩. 집중 테스트 통과.
+- [x] 실제 저장된 2_screw `.cfh` 파일(추론 없음)로 한 네이티브 Windows Qt 이벤트 루프 실행: 새 Overlay 1× 즉시 재생 반복 3회와 프레임 0 대기 후 재생 1회가 진행됨. 첫 진행 표시는 Play 후 0.25–0.50초. Viewer 열기부터 Play까지는 1.20–1.73초이며 보이는 Viewer에서 프레임 0은 이미 준비됨. 이는 단독 디코더 지연이 아님. 새 Split 1.5×도 진행 및 동기화됨. 새로 만든 제공자는 메모리 캐시가 비어 있었고 OS 파일 시스템 캐시는 건드리지 않음.
+- [x] 네이티브 일시정지 탐색이 프레임 120을 Source와 3D에 0.75초 이내에 표시. 탐색 대기 중 일시정지/재개는 마지막으로 표시된 프레임에서 복구되어 진행됨. 재생 모드와 GT 변경에서도 Source/3D 동기화를 유지. 활성 디코드 중 닫으면 제공자 작업자가 중지되고 캡처된 FFmpeg 프로세스가 종료됨. 단독 FFmpeg는 같은 원본에서 프레임 10개를 0.22초에 디코딩.
+- [ ] 사용자 시각/재생 검토가 여전히 필요함. 사용자 인수나 전체 Phase D.1 승인은 주장하지 않음. D.2/D.3/E/F/G와 릴리스 패키징은 보류.
+- [ ] HUD 삽입 위치와 연속 재생에 대한 사용자 시각 인수가 대기 중. D.2/D.3/E/F/G와 릴리스 패키징은 보류.
+
+### Phase D.1 HUD 레이아웃 안정성 수정 (2026-11-09)
+
+- [x] 시작 상태: `CalibFreeHands`, HEAD/origin `7c565feae25afb3287f0f566ce4eb1b33dc29241`, 깨끗한 트리. 기준선 전체 pytest `329 passed, 1 skipped`.
+- [x] 수정 전 마우스 기반 추적이 순서만 바뀐 갱신이 살아 있는 그룹을 기본 크기 위젯으로 교체하는 것을 재현(놓은 직후 새 그룹 지오메트리 100×30, GT 배지 지오메트리 640×480), 이후 지연된 레이아웃/맞춤 지오메트리 변경이 뒤따름. `_refresh_ordered_presentations`는 주석 갱신을 통해 불필요한 HUD `_position`/맞춤도 시작했음. 이로써 재생성/재맞춤 순서가 레이아웃 불안정의 원인임이 확인됨.
+- [x] 수정은 기존 Overlay 그룹 위젯을 라벨, 지표, 신뢰도 막대, 드래그 핸들, GT 배지를 다시 만들지 않고 재정렬하며, 이전 맞춤 시그니처와 카드 고정점/크기를 보존. 실제 GT/내용/설정 변경은 여전히 정상적으로 재구성 및 맞춤. Split 패널, 메뉴, 주석 갱신, 쌓임은 동기화 상태 유지.
+- [x] 새 마우스 기반 회귀가 이벤트 루프/유휴 상태 전후, 포인터 이동 없이 놓기 전/중/후의 위젯 paint와 지오메트리 상태를 캡처하고, 위젯 식별자, 글꼴 크기, 라벨 줄바꿈/크기 힌트, 그룹 및 배지 크기를 확인하며, 이후 마우스 이동이 필요하지 않음을 확인. 네 가지 경우가 GT 처음/중간/마지막, 모든 HUD 크기, 네 고정점 모두, 신뢰도 숫자/막대, 지표 행, 재생 중/일시정지 상태를 다룸.
+- [x] 집중 HUD 재정렬/표시/설정/취소 테스트: 13개 통과. 네이티브 Windows Qt(`QT_QPA_PLATFORM=windows`) HUD paint/레이아웃 및 GL 컨텍스트 스모크 테스트: 6개 통과. 전체 pytest: 334개 통과, 1개 건너뜀. 앱 import가 `IMPORT_OK`를 출력. `compileall` 성공. `pip check`가 깨진 요구 사항 없음으로 보고.
+- [x] 네이티브 Windows Qt 실행이 저장된 `2_screw` `.cfh` 결과 4개(Manual Focal 1655/2500/15000 px 및 Original)를 추론 없이 열었음. 실제 마우스 재정렬 중 카드 지오메트리, 배지 지오메트리, 글꼴이 놓기와 유휴 상태까지 변하지 않았고, 그룹 높이는 Qt 레이아웃 반올림으로 최대 1 px 변했음. 기존 그룹 위젯 식별자가 유지됨.
+- [ ] 실제 Windows 상호작용 중 확대가 나타나지 않는다는 사용자 시각 확인이 대기 중. 콜드 캐시 재생 조사는 완료되었으나 전체 재생 시각 인수는 대기 중. D.2/D.3/E/F/G 및 Release는 보류.
+
+
+### Phase D.2 독립 Detach, Reattach 및 조합 가능한 다중 창 작업 공간 (2026-11-09)
+
+- [x] 시작 트리는 `CalibFreeHands` 브랜치의 예상 기준선 `78010a461d6cdfc9238589b02fb81f10ad7cb009`에 깨끗한 작업 트리 상태였음. 기존 기준선은 335개 통과, 1개 건너뜀.
+- [x] 작업 공간 모델 및 Viewer 회귀 스위트: `tests/test_workspace_model.py`와 `tests/test_comparison_viewer.py`: 146개 통과, 1개 건너뜀.
+- [x] 구현 후 전체 스위트: 351개 통과, 1개 건너뜀. import 검사가 `IMPORT_OK`를 출력. `compileall` 성공. `pip check`가 깨진 요구 사항 없음으로 보고. `git diff --check` 통과.
+- [x] 네이티브 Windows Qt OpenGL 테스트 `test_split_reflow_keeps_native_gl_contexts_and_paints_frames`: 통과. Detach All, 결과 오버레이, Source+3D 조합, extraction, 닫기로 reattach, Reattach All 전반에서 공유 컨텍스트와 프레임버퍼 그리기를 검증했으며, 메시/관절/뼈대/격자/축 렌더링에 GL 오류나 그리기 경고가 없었음.
+- [x] 네이티브 하네스가 기존 읽기 전용 `D:\hand-demo\samples_screw__*.cfh` bundle 4개(Manual Focal 1655/2500/15000 px 및 Original)를 추론 없이 열었음. Detach All이 독립 창 5개를 생성. 결과 창은 서로 다른 연동되지 않은 카메라 자세를 유지했고, 결과를 Source 전용 대상에 merge하면 결과 그룹의 자세가 유지되었으며, Source와 3D 조합은 비동기 디코드 후 프레임 4에 머물고, Source/3D 프레임 ID가 일치. Extraction과 Reattach All이 그룹 카메라 자세를 보존. Link Cameras를 켜면 활성 뷰포트가 선택한 GT에 동기화됨. Qt 컨텍스트 공유가 유효했음.
+- [x] 전체 스위트에서 임시 세션 매니페스트를 교체할 때 일시적인 Windows `PermissionError`가 한 번 발생했으나, 격리 테스트는 재시도에서 통과했고 이후 전체 스위트가 통과.
+- [ ] 사용자가 네이티브 드래그 아웃/드롭 피드백, 독립 창 이동/크기 조절, Source 컨트롤, 카메라 연동, X 키 reattach, 재생 상호작용을 여전히 수동으로 검토해야 함. 사용자 인수는 추론하지 않음. D.3, E, F/G, 릴리스 패키징은 보류.

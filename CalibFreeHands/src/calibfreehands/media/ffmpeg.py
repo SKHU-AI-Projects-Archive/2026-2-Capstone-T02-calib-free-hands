@@ -44,22 +44,27 @@ class FFmpegDecoder:
         except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, ValueError) as exc:
             raise RuntimeError(f"Could not read frame timestamps for {path.name}: {exc}") from exc
 
-    def decode_rgb(self, path: Path, width: int, height: int, frame_rate: float | None = None):
+    def decode_rgb(self, path: Path, width: int, height: int, frame_rate: float | None = None,
+                   timestamps: list[float] | None = None):
+        """Yield every frame; *timestamps* (from :meth:`timestamps`) saves an ffprobe pass when decoding repeatedly."""
         executable = self._executable(self.ffmpeg)
         command = [executable, "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
         frame_bytes = width * height * 3
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        try:
-            timestamps = self.timestamps(path)
-        except RuntimeError as exc:
-            if "ffprobe was not found" not in str(exc):
-                raise
-            timestamps = []
+        if timestamps is None:
+            try:
+                timestamps = self.timestamps(path)
+            except RuntimeError as exc:
+                if "ffprobe was not found" not in str(exc):
+                    raise
+                timestamps = []
         index = 0
+        reached_end = False
         try:
             while True:
                 raw = process.stdout.read(frame_bytes)
                 if len(raw) != frame_bytes:
+                    reached_end = True
                     break
                 timestamp = timestamps[index] if index < len(timestamps) else (
                     float(index) / frame_rate if frame_rate and frame_rate > 0 else float("nan")
@@ -68,7 +73,9 @@ class FFmpegDecoder:
                 index += 1
         finally:
             process.stdout.close()
+            if not reached_end and process.poll() is None:
+                process.terminate()
             process.wait()
-            if process.returncode not in (0, None):
+            if reached_end and process.returncode not in (0, None):
                 detail = process.stderr.read().decode(errors="replace")
                 raise RuntimeError(f"FFmpeg could not decode {path.name}: {detail.strip()}")

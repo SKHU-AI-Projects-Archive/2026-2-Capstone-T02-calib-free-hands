@@ -1,0 +1,872 @@
+experiment: 17_protocol_rerun
+run: runs/17_protocol_rerun/20261016T053345Z
+code_commit: 8b8f9ab
+git_dirty_at_run: false
+note: 이 f는 핀홀·주점 중심·왜곡 없음 가정에서 2D 키포인트만으로 얻은 추정값이며 정답 데이터와 비교하지 않았다. f 값끼리·외부 값과의
+  비교 수치 없음. 내부 품질 순위이며 정답 f와의 정확도를 뜻하지 않는다.
+videos:
+  IMG_7141.MOV:
+    previous_video: true
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 1.00 > 0.5
+    - 가장자리 접촉 100% > 5%
+    - 자동 전환 0.40 s < 2.5 s
+    - θ2d p95 77° > 45°
+    - 축 덮임 4/6 < 5/6
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.075
+        quality_rank: 2.0
+      mediapipe_hands:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0389
+        quality_rank: 3.0
+      rtmpose_hand:
+        f_fixed_template_px: 2931.2
+        f_status: value
+        f_joint_delta_px: 2571.1
+        f_rel_uncertainty: 0.7152
+        verdict: REJECT
+        sharpness_flat17: 1.0103
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 1773.2
+      anycalib_gen: 1634.1
+  IMG_7142.MOV:
+    previous_video: true
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.83 > 0.5
+    - 가장자리 접촉 44% > 5%
+    - 자동 전환 0.00 s < 2.5 s
+    - θ2d p95 67° > 45°
+    - 기울기 구간 θ2d 중앙값 41°가 20–40° 밖
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0117
+        quality_rank: 1.0
+      mediapipe_hands:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.005
+        quality_rank: 3.0
+      rtmpose_hand:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0068
+        quality_rank: 2.0
+    anycalib_median_px:
+      anycalib_pinhole: 2296.5
+      anycalib_gen: 2201.1
+  IMG_7145.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.65 > 0.5
+    - 자동 전환 0.00 s < 2.5 s
+    - θ2d p95 53° > 45°
+    - 기울기 구간 θ2d 중앙값 18°가 20–40° 밖
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: 2468.4
+        f_status: value
+        f_joint_delta_px: null
+        f_rel_uncertainty: 0.3879
+        verdict: REJECT
+        sharpness_flat17: 1.0035
+        quality_rank: 1.0
+      mediapipe_hands:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0032
+        quality_rank: 3.0
+      rtmpose_hand:
+        f_fixed_template_px: null
+        f_status: 값 없음 (하한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0701
+        quality_rank: 2.0
+    anycalib_median_px:
+      anycalib_pinhole: 2069.1
+      anycalib_gen: 2011.3
+  IMG_7147.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.64 > 0.5
+    - 자동 전환 0.00 s < 2.5 s
+    - θ2d p95 87° > 45°
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0027
+        quality_rank: 2.0
+      mediapipe_hands:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0022
+        quality_rank: 3.0
+      rtmpose_hand:
+        f_fixed_template_px: 975.1
+        f_status: value
+        f_joint_delta_px: 708.9
+        f_rel_uncertainty: 1.0575
+        verdict: REJECT
+        sharpness_flat17: 1.0164
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 2409.7
+      anycalib_gen: 2151.1
+    run: runs/17_protocol_rerun/20261016T064014Z
+    code_commit: 769df5e
+  IMG_7148.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.60 > 0.5
+    - 자동 전환 0.47 s < 2.5 s
+    - θ2d p95 60° > 45°
+    - 기울기 구간 θ2d 중앙값 19°가 20–40° 밖
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: 2308.1
+        f_status: value
+        f_joint_delta_px: null
+        f_rel_uncertainty: 0.2045
+        verdict: REJECT
+        sharpness_flat17: 1.0021
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 1700.0
+        f_status: value
+        f_joint_delta_px: null
+        f_rel_uncertainty: 0.4035
+        verdict: REJECT
+        sharpness_flat17: 1.0023
+        quality_rank: 2.0
+      rtmpose_hand:
+        f_fixed_template_px: 779.8
+        f_status: value
+        f_joint_delta_px: null
+        f_rel_uncertainty: 1.0024
+        verdict: REJECT
+        sharpness_flat17: 1.2485
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 2137.7
+      anycalib_gen: 2153.0
+    run: runs/17_protocol_rerun/20261016T083019Z
+    code_commit: e440378
+    device_note: CUDA_VISIBLE_DEVICES=1 (GPU 0 in use by another user)
+  IMG_7157.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.55 > 0.5
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: 2740.2
+        f_status: value
+        f_joint_delta_px: null
+        f_rel_uncertainty: 0.1876
+        verdict: REJECT
+        sharpness_flat17: 1.0028
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 2245.6
+        f_status: value
+        f_joint_delta_px: 1951.3
+        f_rel_uncertainty: 0.2201
+        verdict: REJECT
+        sharpness_flat17: 1.0089
+        quality_rank: 2.0
+      rtmpose_hand:
+        f_fixed_template_px: 1708.4
+        f_status: value
+        f_joint_delta_px: 1645.2
+        f_rel_uncertainty: 0.2328
+        verdict: REJECT
+        sharpness_flat17: 1.0123
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 1911.0
+      anycalib_gen: 2034.1
+    run: runs/17_protocol_rerun/20261019T024522Z
+    code_commit: 70345c0
+  IMG_7158.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.52 > 0.5
+    - 자동 전환 1.40 s < 2.5 s
+    - θ2d p95 51° > 45°
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0224
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 1752.4
+        f_status: value
+        f_joint_delta_px: 1668.1
+        f_rel_uncertainty: 0.2265
+        verdict: REJECT
+        sharpness_flat17: 1.0081
+        quality_rank: 1.0
+      rtmpose_hand:
+        f_fixed_template_px: 1989.4
+        f_status: value
+        f_joint_delta_px: 2058.7
+        f_rel_uncertainty: 0.5701
+        verdict: REJECT
+        sharpness_flat17: 1.0077
+        quality_rank: 2.0
+    anycalib_median_px:
+      anycalib_pinhole: 1631.1
+      anycalib_gen: 1770.0
+    run: runs/17_protocol_rerun/20261019T030703Z
+    code_commit: cd32ed8
+  IMG_7176.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.59 > 0.5
+    - 자동 전환 1.27 s < 2.5 s
+    - 기울기 구간 θ2d 중앙값 17°가 20–40° 밖
+    - 축 덮임 4/6 < 5/6
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: 2515.6
+        f_status: value
+        f_joint_delta_px: 2677.9
+        f_rel_uncertainty: 0.3605
+        verdict: REJECT
+        sharpness_flat17: 1.011
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 1260.6
+        f_status: value
+        f_joint_delta_px: 1224.7
+        f_rel_uncertainty: 0.4811
+        verdict: REJECT
+        sharpness_flat17: 1.0341
+        quality_rank: 2.0
+      rtmpose_hand:
+        f_fixed_template_px: 694.9
+        f_status: value
+        f_joint_delta_px: 708.0
+        f_rel_uncertainty: 0.495
+        verdict: REJECT
+        sharpness_flat17: 1.0932
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 2068.0
+      anycalib_gen: 2028.8
+    run: runs/17_protocol_rerun/20261020T011004Z
+    code_commit: f4de558
+  IMG_7177.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.65 > 0.5
+    - 자동 전환 1.80 s < 2.5 s
+    - θ2d p95 48° > 45°
+    - 기울기 구간 θ2d 중앙값 15°가 20–40° 밖
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0508
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 2818.4
+        f_status: value
+        f_joint_delta_px: 2156.2
+        f_rel_uncertainty: 0.3886
+        verdict: REJECT
+        sharpness_flat17: 1.0108
+        quality_rank: 1.0
+      rtmpose_hand:
+        f_fixed_template_px: 2276.7
+        f_status: value
+        f_joint_delta_px: 1975.7
+        f_rel_uncertainty: 0.3524
+        verdict: REJECT
+        sharpness_flat17: 1.0096
+        quality_rank: 2.0
+    anycalib_median_px:
+      anycalib_pinhole: 1955.7
+      anycalib_gen: 1891.3
+    run: runs/17_protocol_rerun/20261020T012620Z
+    code_commit: 5c9da0f
+  IMG_7178.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.59 > 0.5
+    - 가장자리 접촉 48% > 5%
+    - 자동 전환 2.47 s < 2.5 s
+    - θ2d p95 51° > 45°
+    - 기울기 구간 θ2d 중앙값 13°가 20–40° 밖
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0216
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 2361.0
+        f_status: value
+        f_joint_delta_px: 2055.5
+        f_rel_uncertainty: 0.2331
+        verdict: REJECT
+        sharpness_flat17: 1.0084
+        quality_rank: 2.0
+      rtmpose_hand:
+        f_fixed_template_px: 2205.9
+        f_status: value
+        f_joint_delta_px: 1686.3
+        f_rel_uncertainty: 0.2901
+        verdict: REJECT
+        sharpness_flat17: 1.0089
+        quality_rank: 1.0
+    anycalib_median_px:
+      anycalib_pinhole: 1761.3
+      anycalib_gen: 1846.6
+    run: runs/17_protocol_rerun/20261020T014136Z
+    code_commit: a6d5290
+  IMG_7180.MOV:
+    previous_video: false
+    guide_satisfied: false
+    guide_reasons:
+    - 손 박스/짧은 변 0.57 > 0.5
+    - 자동 전환 2.27 s < 2.5 s
+    - θ2d p95 63° > 45°
+    detectors:
+      wilor_yolo:
+        f_fixed_template_px: null
+        f_status: 값 없음 (상한)
+        f_joint_delta_px: null
+        f_rel_uncertainty: null
+        verdict: REJECT
+        sharpness_flat17: 1.0239
+        quality_rank: 3.0
+      mediapipe_hands:
+        f_fixed_template_px: 2092.9
+        f_status: value
+        f_joint_delta_px: 1858.9
+        f_rel_uncertainty: 0.3139
+        verdict: REJECT
+        sharpness_flat17: 1.0045
+        quality_rank: 1.0
+      rtmpose_hand:
+        f_fixed_template_px: 2291.8
+        f_status: value
+        f_joint_delta_px: 2211.9
+        f_rel_uncertainty: 0.3143
+        verdict: REJECT
+        sharpness_flat17: 1.0043
+        quality_rank: 2.0
+    anycalib_median_px:
+      anycalib_pinhole: 1776.0
+      anycalib_gen: 1939.6
+    run: runs/17_protocol_rerun/20261020T015845Z
+    code_commit: d24d58c
+ranking_summary:
+  mediapipe_hands:
+    mean_rank_guide: null
+    n_guide_videos: 0
+    verdict_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 3
+    n_edge: 3
+    n_failed: 0
+    category_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 0
+      EDGE: 3
+      FAILED: 0
+  rtmpose_hand:
+    mean_rank_guide: null
+    n_guide_videos: 0
+    verdict_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 3
+    n_edge: 2
+    n_failed: 0
+    category_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 1
+      EDGE: 2
+      FAILED: 0
+  wilor_yolo:
+    mean_rank_guide: null
+    n_guide_videos: 0
+    verdict_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 3
+    n_edge: 2
+    n_failed: 0
+    category_counts:
+      GOOD: 0
+      ROUGH: 0
+      REJECT: 1
+      EDGE: 2
+      FAILED: 0
+additional_runs:
+- run: runs/17_protocol_rerun/20261016T064014Z
+  code_commit: 769df5e
+  git_dirty_at_run: false
+  videos:
+  - IMG_7147.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261016T083019Z
+  code_commit: e440378
+  git_dirty_at_run: false
+  videos:
+  - IMG_7148.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261019T024522Z
+  code_commit: 70345c0
+  git_dirty_at_run: false
+  videos:
+  - IMG_7157.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261019T030703Z
+  code_commit: cd32ed8
+  git_dirty_at_run: false
+  videos:
+  - IMG_7158.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261020T011004Z
+  code_commit: f4de558
+  git_dirty_at_run: false
+  videos:
+  - IMG_7176.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261020T012620Z
+  code_commit: 5c9da0f
+  git_dirty_at_run: false
+  videos:
+  - IMG_7177.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261020T014136Z
+  code_commit: a6d5290
+  git_dirty_at_run: false
+  videos:
+  - IMG_7178.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
+- run: runs/17_protocol_rerun/20261020T015845Z
+  code_commit: d24d58c
+  git_dirty_at_run: false
+  videos:
+  - IMG_7180.MOV
+  ranking_summary:
+    mediapipe_hands:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    rtmpose_hand:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 0
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+        EDGE: 0
+        FAILED: 0
+    wilor_yolo:
+      mean_rank_guide: null
+      n_guide_videos: 0
+      verdict_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 1
+      n_edge: 1
+      n_failed: 0
+      category_counts:
+        GOOD: 0
+        ROUGH: 0
+        REJECT: 0
+        EDGE: 1
+        FAILED: 0
