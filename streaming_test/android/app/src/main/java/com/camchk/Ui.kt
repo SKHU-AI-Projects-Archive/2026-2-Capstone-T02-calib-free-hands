@@ -37,6 +37,18 @@ object Ui {
         )
     }
 
+    /** One lens button (0.5x / 1x / 3x): green when selected, outlined otherwise; dim text while disabled. */
+    fun lensButton(button: Button, selected: Boolean) {
+        val c = button.context
+        button.setBackgroundResource(if (selected) R.drawable.btn_start else R.drawable.btn_secondary)
+        button.setTextColor(
+            ColorStateList(
+                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                intArrayOf(c.getColor(R.color.text_dim), c.getColor(if (selected) R.color.on_accent else R.color.text))
+            )
+        )
+    }
+
     /** Big neutral button ("Cancel" while connecting): not green and not red, so it does not look like a running stream. */
     fun neutralButton(button: Button) {
         button.setBackgroundResource(R.drawable.btn_secondary)

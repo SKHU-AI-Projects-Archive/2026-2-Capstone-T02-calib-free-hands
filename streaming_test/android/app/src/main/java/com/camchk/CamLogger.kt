@@ -54,6 +54,23 @@ class CamLogger(context: Context, private val everyNFrames: Int) {
         Log.i(TAG, "min_focus_distance_diopter=${key(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)}")
     }
 
+    /** One line per camera id the phone lists: facing, focal length, sensor width, zoom range, physical ids. */
+    fun logAllCameras(manager: android.hardware.camera2.CameraManager) {
+        for (id in manager.cameraIdList) {
+            try {
+                val c = manager.getCameraCharacteristics(id)
+                val facing = c.get(CameraCharacteristics.LENS_FACING)
+                val focal = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.joinToString()
+                val sensor = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                val zoom = if (android.os.Build.VERSION.SDK_INT >= 30) c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE) else null
+                val physical = if (android.os.Build.VERSION.SDK_INT >= 28) c.physicalCameraIds else emptySet<String>()
+                Log.i(TAG, "all cameras: id=$id facing=$facing focal_mm=$focal sensor_mm=${sensor?.width}x${sensor?.height} zoom_range=$zoom physical_ids=$physical")
+            } catch (e: Exception) {
+                Log.w(TAG, "all cameras: id=$id unreadable: ${e.message}")
+            }
+        }
+    }
+
     @Synchronized
     fun onResult(r: TotalCaptureResult) {
         if (closed) return

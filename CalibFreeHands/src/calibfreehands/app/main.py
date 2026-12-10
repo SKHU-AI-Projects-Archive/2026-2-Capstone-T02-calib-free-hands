@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QStandardPaths
+from PySide6.QtCore import Qt, QStandardPaths, Signal
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QLabel, QListWidget, QListWidgetItem, QMainWindow, QPushButton,
@@ -119,6 +119,12 @@ STAGE_SHARES = (
     ("Estimating focal", 8, 7), ("Reconstructing raw poses", 15, 75), ("Creating preview", 90, 5),
     ("Saving comparison results", 95, 5),
 )
+
+
+def _stage_name(stage: str) -> str:
+    """The stage of a progress report without the queue position and file name in front of it."""
+    match = re.match(r"^\d+/\d+ .+?: (.+)$", stage, re.S)
+    return match[1] if match else stage
 
 
 def overall_percent(stage: str, current: int, total: int) -> float | None:
@@ -242,6 +248,9 @@ class ConfigurationRow:
 class MainWindow(QMainWindow):
     PATH_ROLE = Qt.ItemDataRole.UserRole
     STATE_ROLE = Qt.ItemDataRole.UserRole + 1
+    # The capture page shows the run's loading bar (so nobody has to watch this page):
+    processing_progress = Signal(int, str)   # percent of the whole run, the stage without the queue position/file name
+    processing_finished = Signal(bool, str)  # all results made (False: failed, cancelled or with errors), status text
 
     def __init__(self, settings: AppSettings | None = None, remote=None) -> None:
         settings = settings or AppSettings()
@@ -1232,6 +1241,7 @@ class MainWindow(QMainWindow):
         percent = overall_percent(event.stage or "", event.current, event.total)
         if percent is not None:  # never backwards: a later stage of a queue starts higher than it ended
             self.progress_bar.setValue(max(self.progress_bar.value(), int(percent)))
+            self.processing_progress.emit(self.progress_bar.value(), _stage_name(event.stage or ""))
 
     def _on_queue_item_state(self, index: int, state: str, detail: str) -> None:
         self._set_queue_item_state(index, state, detail)
@@ -1240,6 +1250,13 @@ class MainWindow(QMainWindow):
         self.progress.setText(f"Failed: {message}")
 
     def _on_job_finished(self) -> None:
+        self._finish_job()
+        job = self._job_thread.job
+        result = job.result
+        ok = job.state is JobState.COMPLETED and isinstance(result, BatchResult) and not result.failures
+        self.processing_finished.emit(ok, self.progress.text())
+
+    def _finish_job(self) -> None:
         self._set_batch_controls(False)
         job = self._job_thread.job
         if job.state is JobState.CANCELLED:

@@ -114,6 +114,15 @@ KO: dict[str, str] = {
         "시작을 누르고 README의 가이드대로 손을 움직이세요.",
     # ---- calibration estimates
     "Estimating the focal lengths ...": "초점 거리를 추정하는 중 ...",
+    # ---- the processing run (WiLoR), shown on the capture page
+    "Processing the work video ...": "작업 영상을 처리하는 중 ...",
+    "Preparing the video": "영상을 준비하는 중", "Checking the focal lengths": "초점 거리를 확인하는 중",
+    "Reconstructing the hand with WiLoR": "WiLoR로 손을 복원하는 중", "Creating the preview": "미리보기를 만드는 중",
+    "Saving the results": "결과를 저장하는 중",
+    "Processing finished. The results are open in the viewer.": "처리가 끝났습니다. 결과 창이 열렸습니다.",
+    "Processing failed.": "처리에 실패했습니다.",
+    "Processing did not start. The work video is saved: start it on the Process page.":
+        "처리가 시작되지 않았습니다. 작업 영상은 저장되었습니다. 처리 탭에서 시작하세요.",
     "Record the next calibration video.": "다음 보정 영상을 촬영하세요.", "Record that video again.": "그 영상을 다시 촬영하세요.",
     "Now record the work video.": "이제 작업 영상을 촬영하세요.", "Record the calibration videos again.": "보정 영상을 다시 촬영하세요.",
     "Show the checkerboard to the camera and start the checkerboard recording.":
@@ -131,7 +140,7 @@ KO: dict[str, str] = {
     # ---- chip values
     "CONNECTED": "연결됨", "NOT CONNECTED": "연결 안 됨", "NO RECEIVER": "수신기 없음", "LOST": "끊김",
     "REC": "녹화 중", "REC (NO STREAM)": "녹화 중 (스트림 없음)", "IDLE": "대기",
-    "STARTING": "시작 중", "STOPPING": "종료 중", "CALIBRATING": "캘리브레이션 중",
+    "STARTING": "시작 중", "STOPPING": "종료 중", "CALIBRATING": "캘리브레이션 중", "PROCESSING": "처리 중",
     "TO DO": "할 일", "NEXT": "다음", "WAITING": "대기 중", "ESTIMATING": "추정 중", "NOT NEEDED": "필요 없음",
     # ---- live view
     "Waiting for the phone ...": "폰을 기다리는 중 ...", "Starting the live view ...": "실시간 화면을 시작하는 중 ...",
