@@ -1,0 +1,9 @@
+# 137 실행 설정 (2026-12-07). cut_s는 137_mix_cut_all.yaml에서 읽고, null인 영상은
+# null_cut_source(후보표 candidates.csv의 candidate_s = duration - 10초)로 채운다. 137 yaml은 수정하지 않음.
+# 추정은 benchmark/mix_cut.py의 cache()/estimate() 그대로 (calibrator.py 그대로, 오른손 21점 점수 > 3).
+experiment: 137_mix_cut_all
+cuts_yaml: configs/137_mix_cut_all.yaml
+null_cut_source: outputs/mix_cut_candidates/candidates.csv   # null로 둘 때만 사용. 사람이 채운 값이 있으면 그 값 우선
+data_root: /public/data/handcalib_data
+out_root: runs/mix_cut          # runs/mix_cut/<UTC 시각>/ 에 캐시와 results.csv
+thermal: {pause_c: 70, resume_c: 65, poll_s: 30}
