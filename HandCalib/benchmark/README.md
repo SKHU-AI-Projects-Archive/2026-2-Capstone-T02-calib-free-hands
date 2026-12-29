@@ -1,6 +1,6 @@
 # HandCalib 벤치마크
 
-HandCalib 데이터 수집 가이드(2026-11-14)에 따라 손 영상 벤치마크를 만들고 채점하는 도구 모음입니다. 가이드 내용은 [GUIDE.md](GUIDE.md)에 옮겨 두었고, 원본 HTML은 보관하지 않습니다.
+HandCalib 데이터 수집 가이드(2026-11-14)에 따라 손 영상 벤치마크를 만들고 채점하는 도구 모음입니다. 가이드 내용은 [GUIDE.md](GUIDE.md)에 옮겨 두었고, 원본 HTML은 [data/TalkFile_handcalib_guide.html](../../data/TalkFile_handcalib_guide.html)입니다.
 
 `calibrator.py`와 `check_session.py`는 가이드의 코드를 수정 없이 그대로 옮긴 것입니다. 나머지 파일은 이 두 파일을 호출하기만 합니다.
 
